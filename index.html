@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BankaGameplan</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --card-bg: #0d0d0d;
+            --card-border: #1f1f1f;
+            --accent-green: #00FF66;
+            --accent-green-hover: #00CC52;
+            --text-primary: #FFFFFF;
+            --text-secondary: #999999;
+            --text-muted: #555555;
+            --danger-red: #FF3344;
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding-bottom: 95px;
+            overflow-x: hidden;
+        }
+
+        /* Top Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background-color: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #161616;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #151515;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--accent-green);
+            border: 1.5px solid var(--accent-green);
+            overflow: hidden;
+            box-shadow: 0 0 12px rgba(0,255,102,0.25);
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #FFFFFF 30%, var(--accent-green) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0,255,102,0.3);
+        }
+
+        .icon-btn {
+            background: #121212;
+            border: 1px solid #262626;
+            color: var(--text-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.9);
+            background: #222;
+            border-color: var(--accent-green);
+        }
+
+        /* Container & Views */
+        .container {
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .view {
+            display: none;
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Card */
+        .stats-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            transition: border-color 0.3s;
+        }
+
+        .stats-card:hover {
+            border-color: #333;
+        }
+
+        .stats-card::before {
+            content: '';
+            position: absolute;
+            top: -50px; right: -50px;
+            width: 150px; height: 150px;
+            background: radial-gradient(circle, rgba(0,255,102,0.12) 0%, rgba(0,0,0,0) 70%);
+            pointer-events: none;
+        }
+
+        .stats-title {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stats-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--accent-green);
+            margin-bottom: 16px;
+            text-shadow: 0 0 15px rgba(0,255,102,0.3);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-top: 1px solid #1a1a1a;
+            padding-top: 14px;
+        }
+
+        .stats-row span strong {
+            color: var(--text-primary);
+        }
+
+        /* Section Header */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        /* Buttons */
+        .btn-green {
+            background-color: var(--accent-green);
+            color: #000000;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0,255,102,0.3);
+        }
+
+        .btn-green:active {
+            background-color: var(--accent-green-hover);
+            transform: scale(0.98);
+            box-shadow: 0 2px 10px rgba(0,255,102,0.2);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--accent-green);
+            border: 1px solid rgba(0,255,102,0.4);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-outline:active {
+            background: rgba(0, 255, 102, 0.1);
+        }
+
+        /* Wishlist Items */
+        .wishlist {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .wish-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 18px;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .wish-card:hover {
+            border-color: rgba(0,255,102,0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+        }
+
+        .wish-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .wish-info h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .wish-category {
+            font-size: 10px;
+            color: var(--accent-green);
+            background: rgba(0, 255, 102, 0.1);
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .wish-price-block {
+            text-align: right;
+        }
+
+        .wish-price {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .wish-fee {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin: 12px 0;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-bg {
+            background: #161616;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #222;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #00CC52, var(--accent-green));
+            height: 100%;
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 0 10px rgba(0,255,102,0.5);
+        }
+
+        .contributors-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #161616;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .wish-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .wish-actions button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-contribute {
+            background: var(--accent-green);
+            color: #000;
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,255,102,0.2);
+        }
+
+        .btn-contribute:active {
+            transform: scale(0.96);
+        }
+
+        .btn-delete {
+            background: #151212;
+            color: var(--danger-red);
+            border: 1px solid rgba(255,51,68,0.3);
+        }
+
+        .btn-delete:active {
+            background: rgba(255,51,68,0.1);
+            transform: scale(0.96);
+        }
+
+        /* JAR DETAIL VIEW (Realistic Jar with Lid & Waves) */
+        .jar-view-container {
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .jar-container {
+            position: relative;
+            width: 160px;
+            margin: 20px auto;
+        }
+
+        /* Jar lid */
+        .jar-lid {
+            width: 100px;
+            height: 24px;
+            background: linear-gradient(135deg, #444, #222);
+            border: 2px solid #555;
+            border-radius: 6px 6px 0 0;
+            margin: 0 auto;
+            position: relative;
+            z-index: 20;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .jar-lid::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: -10px;
+            width: 120px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            border: 1px solid #555;
+        }
+
+        .jar-body {
+            position: relative;
+            width: 150px;
+            height: 230px;
+            margin: 0 auto;
+            background: rgba(20, 20, 20, 0.7);
+            border: 3px solid #333;
+            border-top: none;
+            border-radius: 0 0 25px 25px;
+            overflow: hidden;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .liquid-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+        }
+
+        /* Wave SVG container */
+        .liquid-waves {
+            position: absolute;
+            top: -15px;
+            left: 0;
+            width: 200%;
+            height: 30px;
+            animation: waveMotion 3s infinite linear;
+        }
+
+        .liquid-waves svg {
+            width: 50%;
+            height: 100%;
+            display: inline-block;
+        }
+
+        @keyframes waveMotion {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .liquid-body-fill {
+            position: absolute;
+            top: 15px;
+            left: 0; right: 0; bottom: 0;
+        }
+
+        .jar-glass-shine {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 10px;
+            height: 75%;
+            background: linear-gradient(to right, rgba(255,255,255,0.12), transparent);
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .jar-stats-info {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+            text-align: left;
+        }
+
+        .contributor-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid #161616;
+            font-size: 13px;
+        }
+
+        .contributor-item-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Color customizer */
+        .color-customizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 16px 0;
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+        }
+
+        .color-customizer input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+        }
+
+        .color-customizer input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .color-customizer input[type="color"]::-webkit-color-swatch {
+            border: 2px solid var(--accent-green);
+            border-radius: 50%;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            animation: fadeInModal 0.2s ease;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-sheet {
+            background: #101010;
+            border: 1px solid #222;
+            border-top-left-radius: 26px;
+            border-top-right-radius: 26px;
+            width: 100%;
+            max-width: 600px;
+            padding: 24px 20px 40px 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.8);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-modal {
+            background: #181818;
+            border: 1px solid #333;
+            color: var(--text-primary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: #151515;
+            border: 1px solid #282828;
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 10px rgba(0,255,102,0.15);
+        }
+
+        textarea.form-input {
+            resize: none;
+            height: 80px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 14px;
+            color: var(--text-secondary);
+            user-select: none;
+        }
+
+        .checkbox-label input {
+            accent-color: var(--accent-green);
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(8, 8, 8, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #181818;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px)) 0;
+            z-index: 99;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+            transition: color 0.2s;
+        }
+
+        .nav-item svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+            transition: transform 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--accent-green);
+        }
+
+        .nav-item.active svg {
+            transform: scale(1.1);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 56px;
+            height: 56px;
+            fill: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--accent-green);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="user-info">
+            <div class="avatar" id="userAvatarContainer">
+                <span id="userAvatarText">U</span>
+            </div>
+            <div class="user-details" style="font-size: 12px; color: var(--text-secondary);" id="userSub">Gameplan Bot</div>
+        </div>
+        <div class="brand-title">BankaGameplan</div>
+        <div class="header-actions">
+            <button class="icon-btn" onclick="openModal('addWishModal')" title="Добавить цель">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- VIEW 1: WISHLIST (Главная) -->
+        <div id="view-wishlist" class="view active">
+            <!-- Stats -->
+            <div class="stats-card">
+                <div class="stats-title">Общая сумма целей</div>
+                <div class="stats-value" id="totalSaved">0 ₽</div>
+                <div class="stats-row">
+                    <span>Активных банок: <strong id="activeGoalsCount">0</strong></span>
+                    <span>Собрано: <strong id="totalProgressPercent">0%</strong></span>
+                </div>
+            </div>
+
+            <!-- Header + Add Button -->
+            <div class="section-header">
+                <div class="section-title">Список желаемого</div>
+                <button class="btn-outline" onclick="openModal('addWishModal')">+ Создать банку</button>
+            </div>
+
+            <!-- Wishlist Container -->
+            <div class="wishlist" id="wishlistContainer">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 2: JAR DETAIL (Банка с крышкой, волнами и смешением цветов) -->
+        <div id="view-jar-detail" class="view">
+            <button class="back-btn" onclick="switchView('wishlist', document.getElementById('navWishlist'))">
+                ← Назад к списку
+            </button>
+
+            <div class="jar-view-container">
+                <h2 id="detailWishTitle" style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Цель</h2>
+                <p id="detailWishCategory" style="color: var(--accent-green); font-size: 12px; font-weight: 700; text-transform: uppercase;">Категория</p>
+
+                <!-- Realistic Jar with Lid & Waves -->
+                <div class="jar-container">
+                    <div class="jar-lid"></div>
+                    <div class="jar-body">
+                        <div class="jar-glass-shine"></div>
+                        <div class="liquid-container" id="jarLiquidContainer">
+                            <!-- Multi-color wave layers generated via JS -->
+                            <div class="liquid-body-fill" id="liquidBodyFill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="jarPercentText" style="font-size: 22px; font-weight: 800; color: var(--accent-green); margin-top: 10px;">0%</div>
+                <div id="jarAmountText" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Собрано 0 ₽ из 0 ₽</div>
+
+                <!-- Custom color picker for user -->
+                <div class="color-customizer">
+                    <span style="font-size: 13px; color: var(--text-secondary);">Цвет вашего вклада:</span>
+                    <input type="color" id="userLiquidColorPicker" value="#00FF66" onchange="updateUserLiquidColor(this.value)">
+                </div>
+
+                <button class="btn-green" onclick="openContributeModalFromDetail()">Внести вклад в эту банку ⚡️</button>
+
+                <div class="jar-stats-info">
+                    <div class="section-title" style="font-size: 15px; margin-bottom: 10px;">Вклады участников</div>
+                    <div id="detailContributorsList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: FRIENDS / COMMUNITY (Друзья) -->
+        <div id="view-friends" class="view">
+            <div class="section-header">
+                <div class="section-title">Вклады друзей</div>
+                <button class="btn-outline" onclick="openInviteModal()">Пригласить</button>
+            </div>
+
+            <div class="stats-card" style="margin-bottom: 16px; padding: 16px;">
+                <div class="stats-title">Совместные банки</div>
+                <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin-top: 4px;">
+                    Копите на подарки вместе с друзьями через Telegram-бота!
+                </div>
+            </div>
+
+            <div id="friendsActivityContainer">
+                <!-- Activity list -->
+            </div>
+        </div>
+
+        <!-- VIEW 4: SETTINGS / PROFILE (Настройки и Чёрный список) -->
+        <div id="view-settings" class="view">
+            <div class="stats-card" style="text-align: center; padding: 24px 20px;">
+                <div class="avatar" id="profileAvatarContainer" style="width: 70px; height: 70px; margin: 0 auto 12px auto; font-size: 24px;">
+                    <span id="profileAvatarText">U</span>
+                </div>
+                <h2 id="profileName" style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Игрок Gameplan</h2>
+                <p style="color: var(--text-secondary); font-size: 13px;">Telegram ID: <span id="profileId">12345678</span></p>
+            </div>
+
+            <div class="section-header" style="margin-top: 24px;">
+                <div class="section-title">Чёрный список</div>
+            </div>
+            <div class="stats-card" style="margin-bottom: 20px; padding: 16px;">
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Пользователи в чёрном списке не смогут делать вклады в ваши банки.</p>
+                <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                    <input type="text" id="blacklistInput" class="form-input" placeholder="Имя или @username" style="margin-bottom:0;">
+                    <button class="btn-outline" onclick="addToBlacklist()" style="white-space: nowrap;">Заблокировать</button>
+                </div>
+                <div id="blacklistContainer">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <div class="section-header">
+                <div class="section-title">Управление данными</div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="btn-green" style="background: #151515; color: var(--accent-green); border: 1px solid var(--accent-green);" onclick="exportData()">
+                    📤 Экспортировать данные (JSON)
+                </button>
+                <button class="btn-green" style="background: #151515; color: var(--danger-red); border: 1px solid rgba(255,51,68,0.3);" onclick="clearAllData()">
+                    🗑 Сбросить все данные
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <button class="nav-item active" id="navWishlist" onclick="switchView('wishlist', this)">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            Желания
+        </button>
+        <button class="nav-item" onclick="switchView('friends', this)">
+            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Друзья
+        </button>
+        <button class="nav-item" onclick="switchView('settings', this)">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            Настройки
+        </button>
+    </div>
+
+    <!-- MODAL: Add Wish -->
+    <div class="modal-overlay" id="addWishModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Новая цель / Покупка
+                <button class="close-modal" onclick="closeModal('addWishModal')">&times;</button>
+            </div>
+            <form id="addWishForm" onsubmit="handleAddNewWish(event)">
+                <div class="form-group">
+                    <label class="form-label">Название покупки / желания</label>
+                    <input type="text" id="wishTitleInput" class="form-input" placeholder="Например: Игровая консоль PS5" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Категория</label>
+                    <input type="text" id="wishCategoryInput" class="form-input" placeholder="Гаджеты / Игры / Подарки" value="Гаджеты">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Стоимость товара (₽)</label>
+                    <input type="number" id="wishPriceInput" class="form-input" placeholder="55000" required min="100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Комиссия сервиса / доставки (%)</label>
+                    <input type="number" id="wishFeePercentInput" class="form-input" placeholder="3" value="3" min="0" max="100" step="0.1">
+                </div>
+                <button type="submit" class="btn-green" style="margin-top: 10px;">Создать банку ⚡️</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Contribute -->
+    <div class="modal-overlay" id="contributeModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Внести вклад в банку
+                <button class="close-modal" onclick="closeModal('contributeModal')">&times;</button>
+            </div>
+            <p id="contributeWishTitle" style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;"></p>
+            <form id="contributeForm" onsubmit="handleContributeSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Сумма вклада (₽)</label>
+                    <input type="number" id="contributeAmountInput" class="form-input" placeholder="1000" required min="50">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ваше имя</label>
+                    <input type="text" id="contributeNameInput" class="form-input" placeholder="Алексей" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Краткое описание / пожелание к вкладу</label>
+                    <textarea id="contributeCommentInput" class="form-input" placeholder="На классную игру или быструю доставку!"></textarea>
+                </div>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="contributeSecretCheckbox">
+                    Сделать вклад приватным (скрыть от других)
+                </label>
+                <button type="submit" class="btn-green" style="margin-top: 20px;">Внести в банку ⚡️</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp Setup & User Profile / Avatar compatibility
+        let tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.expand();
+            try {
+                tg.setHeaderColor('#000000');
+                tg.setBackgroundColor('#000000');
+            } catch(e){}
+        }
+
+        let tgUser = tg?.initDataUnsafe?.user;
+        let currentUser = {
+            name: tgUser?.first_name || "Игрок Gameplan",
+            id: tgUser?.id || 948271,
+            photoUrl: tgUser?.photo_url || null,
+            color: localStorage.getItem('gameplan_user_color') || "#00FF66"
+        };
+
+        // Render Telegram Avatar or Initials
+        function renderUserAvatar() {
+            const containers = ['userAvatarContainer', 'profileAvatarContainer'];
+            const textContainers = ['userAvatarText', 'profileAvatarText'];
+
+            containers.forEach((id, idx) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (currentUser.photoUrl) {
+                    el.innerHTML = `<img src="${currentUser.photoUrl}" alt="Avatar">`;
+                } else {
+                    el.innerHTML = `<span id="${textContainers[idx]}">${currentUser.name.charAt(0).toUpperCase()}</span>`;
+                }
+            });
+        }
+        renderUserAvatar();
+
+        document.getElementById('profileName').innerText = currentUser.name;
+        document.getElementById('profileId').innerText = currentUser.id;
+        document.getElementById('userLiquidColorPicker').value = currentUser.color;
+
+        // LocalStorage state load
+        let wishes = JSON.parse(localStorage.getItem('gameplan_wishes')) || [];
+        let blacklist = JSON.parse(localStorage.getItem('gameplan_blacklist')) || [];
+        let activeContributeWishId = null;
+        let activeDetailWishId = null;
+
+        function saveToStorage() {
+            localStorage.setItem('gameplan_wishes', JSON.stringify(wishes));
+            localStorage.setItem('gameplan_blacklist', JSON.stringify(blacklist));
+        }
+
+        function updateUserLiquidColor(color) {
+            currentUser.color = color;
+            localStorage.setItem('gameplan_user_color', color);
+            if (activeDetailWishId !== null) {
+                renderJarDetail(activeDetailWishId);
+            }
+            if (tg && tg.HapticFeedback) {
+                tg.HapticFeedback.selectionChanged();
+            }
+        }
+
+        // Render main view
+        function render() {
+            renderWishlist();
+            renderStats();
+            renderFriendsActivity();
+            renderBlacklist();
+            if (activeDetailWishId !== null) {
+                renderJarDetail(activeDetailWishId);
+            }
+        }
+
+        function renderStats() {
+            let totalSaved = 0;
+            let totalGoal = 0;
+            let activeCount = wishes.length;
+
+            wishes.forEach(w => {
+                const currentSum = w.contributors.reduce((acc, c) => acc + c.amount, 0);
+                const feeAmount = (w.price * w.feePercent) / 100;
+                totalSaved += currentSum;
+                totalGoal += (w.price + feeAmount);
+            });
+
+            document.getElementById('totalSaved').innerText = totalSaved.toLocaleString() + ' ₽';
+            document.getElementById('activeGoalsCount').innerText = activeCount;
+
+            let percent = totalGoal > 0 ? Math.min(100, Math.round((totalSaved / totalGoal) * 100)) : 0;
+            document.getElementById('totalProgressPercent').innerText = percent + '%';
+        }
+
+        function renderWishlist() {
+            const container = document.getElementById('wishlistContainer');
+            if (wishes.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        <p>Список желаний пуст.<br>Создайте свою первую банку!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            wishes.forEach(w => {
+                const currentSum = w.contributors.reduce((acc, c) => acc + c.amount, 0);
+                const feeAmount = (w.price * w.feePercent) / 100;
+                const totalTarget = w.price + feeAmount;
+                const percent = Math.min(100, Math.round((currentSum / totalTarget) * 100));
+
+                const card = document.createElement('div');
+                card.className = 'wish-card';
+                card.onclick = (e) => {
+                    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+                    openJarDetail(w.id);
+                };
+
+                card.innerHTML = `
+                    <div class="wish-top">
+                        <div class="wish-info">
+                            <span class="wish-category">${w.category}</span>
+                            <h3>${w.title}</h3>
+                        </div>
+                        <div class="wish-price-block">
+                            <div class="wish-price">${totalTarget.toLocaleString()} ₽</div>
+                            <div class="wish-fee">комиссия ${w.feePercent}% (${feeAmount.toLocaleString()} ₽)</div>
+                        </div>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-info">
+                            <span>Собрано: <strong>${currentSum.toLocaleString()} ₽</strong></span>
+                            <span>${percent}%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${percent}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="contributors-preview">
+                        <span>Вкладов: <strong>${w.contributors.length}</strong></span>
+                        <span style="color: var(--accent-green);">Открыть банку ›</span>
+                    </div>
+
+                    <div class="wish-actions">
+                        <button class="btn-contribute" onclick="openContributeModal(${w.id})">Внести вклад ⚡️</button>
+                        <button class="btn-delete" onclick="deleteWish(${w.id}, event)">Удалить</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Open Jar Detail View with Mixed Liquid & Waves
+        function openJarDetail(wishId) {
+            activeDetailWishId = wishId;
+            renderJarDetail(wishId);
+            switchView('jar-detail', null);
+        }
+
+        function renderJarDetail(wishId) {
+            const w = wishes.find(item => item.id === wishId);
+            if (!w) return;
+
+            document.getElementById('detailWishTitle').innerText = w.title;
+            document.getElementById('detailWishCategory').innerText = w.category;
+
+            const currentSum = w.contributors.reduce((acc, c) => acc + c.amount, 0);
+            const feeAmount = (w.price * w.feePercent) / 100;
+            const totalTarget = w.price + feeAmount;
+            const percent = totalTarget > 0 ? Math.min(100, Math.round((currentSum / totalTarget) * 100)) : 0;
+
+            document.getElementById('jarPercentText').innerText = percent + '%';
+            document.getElementById('jarAmountText').innerText = `Собрано ${currentSum.toLocaleString()} ₽ из ${totalTarget.toLocaleString()} ₽`;
+
+            // Height of liquid container
+            const liquidContainer = document.getElementById('jarLiquidContainer');
+            liquidContainer.style.height = percent + '%';
+
+            // Generate mixed liquid gradient & wavy SVG layers
+            const fillEl = document.getElementById('liquidBodyFill');
+            if (w.contributors.length === 0) {
+                fillEl.style.background = '#1a1a1a';
+                fillEl.innerHTML = '';
+            } else {
+                // Collect colors proportional to amounts
+                let gradientStops = [];
+                let accumulatedPercent = 0;
+                w.contributors.forEach(c => {
+                    const share = c.amount / Math.max(1, currentSum);
+                    const color = c.color || '#00FF66';
+                    const start = accumulatedPercent * 100;
+                    accumulatedPercent += share;
+                    const end = accumulatedPercent * 100;
+                    gradientStops.push(`${color} ${start}%, ${color} ${end}%`);
+                });
+
+                fillEl.style.background = `linear-gradient(to top, ${gradientStops.join(', ')})`;
+
+                // Add animated SVG waves on top of liquid
+                fillEl.innerHTML = `
+                    <div class="liquid-waves">
+                        <svg viewBox="0 0 800 88" preserveAspectRatio="none">
+                            <path d="M0,25 C150,65 350,-15 500,25 C650,65 750,15 800,25 L800,88 L0,88 Z" fill="rgba(255,255,255,0.18)"></path>
+                        </svg>
+                        <svg viewBox="0 0 800 88" preserveAspectRatio="none">
+                            <path d="M0,35 C200,5 400,55 600,25 C700,10 750,40 800,30 L800,88 L0,88 Z" fill="rgba(0,0,0,0.15)"></path>
+                        </svg>
+                    </div>
+                `;
+            }
+
+            // Contributors list in detail
+            const contribContainer = document.getElementById('detailContributorsList');
+            if (w.contributors.length === 0) {
+                contribContainer.innerHTML = `<p style="color: var(--text-secondary); font-size: 13px; padding: 10px 0;">Пока нет вкладов. Станьте первым!</p>`;
+            } else {
+                contribContainer.innerHTML = '';
+                w.contributors.forEach((c) => {
+                    const row = document.createElement('div');
+                    row.className = 'contributor-item-row';
+                    const dotColor = c.color || '#00FF66';
+                    if (c.secret) {
+                        row.innerHTML = `
+                            <div style="display:flex; align-items:flex-start; gap:8px;">
+                                <div style="width:10px; height:10px; border-radius:50%; background:${dotColor}; margin-top:4px;"></div>
+                                <div>
+                                    <span style="color: var(--text-muted);">🔒 Приватный вклад</span>
+                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
+                                </div>
+                            </div>
+                            <span style="font-weight: 700; color: var(--text-secondary);">${c.amount.toLocaleString()} ₽</span>
+                        `;
+                    } else {
+                        row.innerHTML = `
+                            <div style="display:flex; align-items:flex-start; gap:8px;">
+                                <div style="width:10px; height:10px; border-radius:50%; background:${dotColor}; margin-top:4px;"></div>
+                                <div>
+                                    <span><strong>${c.name}</strong></span>
+                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
+                                </div>
+                            </div>
+                            <span style="font-weight: 700; color: var(--accent-green);">+${c.amount.toLocaleString()} ₽</span>
+                        `;
+                    }
+                    contribContainer.appendChild(row);
+                });
+            }
+        }
+
+        // Friends Activity & Blacklist
+        function renderFriendsActivity() {
+            const container = document.getElementById('friendsActivityContainer');
+            container.innerHTML = `
+                <div class="wish-card" style="margin-bottom: 10px; padding: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Максим поддержал банку</h4>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Цель: Игровая консоль PS5</p>
+                        </div>
+                        <div style="font-weight: 800; color: var(--accent-green);">+5 000 ₽</div>
+                    </div>
+                </div>
+                <div class="wish-card" style="margin-bottom: 10px; padding: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Приватный участник</h4>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Цель: AirPods Pro</p>
+                        </div>
+                        <div style="font-weight: 800; color: var(--text-secondary);">🔒 Скрыто</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBlacklist() {
+            const container = document.getElementById('blacklistContainer');
+            if (blacklist.length === 0) {
+                container.innerHTML = `<p style="font-size: 12px; color: var(--text-muted);">Чёрный список пуст.</p>`;
+                return;
+            }
+            container.innerHTML = '';
+            blacklist.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 13px;";
+                row.innerHTML = `
+                    <span>🚫 ${item}</span>
+                    <button class="btn-outline" style="padding: 2px 8px; font-size: 11px; color: var(--danger-red); border-color: rgba(255,51,68,0.3);" onclick="removeFromBlacklist(${index})">Разблокировать</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addToBlacklist() {
+            const input = document.getElementById('blacklistInput');
+            const val = input.value.trim();
+            if (val && !blacklist.includes(val)) {
+                blacklist.push(val);
+                input.value = '';
+                saveToStorage();
+                renderBlacklist();
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            }
+        }
+
+        function removeFromBlacklist(index) {
+            blacklist.splice(index, 1);
+            saveToStorage();
+            renderBlacklist();
+        }
+
+        // Navigation
+        function switchView(viewName, btnElement) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            document.getElementById('view-' + viewName).classList.add('active');
+            if (btnElement) {
+                btnElement.classList.add('active');
+            } else if (viewName === 'wishlist') {
+                document.getElementById('navWishlist').classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Modals
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('open');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('open');
+        }
+
+        function openContributeModal(wishId) {
+            activeContributeWishId = wishId;
+            const wish = wishes.find(w => w.id === wishId);
+            const feeAmount = (wish.price * wish.feePercent) / 100;
+            document.getElementById('contributeWishTitle').innerText = `Цель: ${wish.title} (${(wish.price + feeAmount).toLocaleString()} ₽)`;
+            document.getElementById('contributeNameInput').value = currentUser.name;
+            document.getElementById('contributeAmountInput').value = '';
+            document.getElementById('contributeCommentInput').value = '';
+            document.getElementById('contributeSecretCheckbox').checked = false;
+            openModal('contributeModal');
+        }
+
+        function openContributeModalFromDetail() {
+            if (activeDetailWishId !== null) {
+                openContributeModal(activeDetailWishId);
+            }
+        }
+
+        function openInviteModal() {
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(`https://t.me/share/url?url=https://t.me/BankaGameplanBot&text=Привет! Присоединяйся к моим банкам в BankaGameplan, давай копить вместе! ⚡️`);
+            } else {
+                alert('Ссылка для приглашения друзей скопирована!');
+            }
+        }
+
+        // Form Handlers & Actions
+        function handleAddNewWish(event) {
+            event.preventDefault();
+            const title = document.getElementById('wishTitleInput').value;
+            const category = document.getElementById('wishCategoryInput').value;
+            const price = parseFloat(document.getElementById('wishPriceInput').value);
+            const feePercent = parseFloat(document.getElementById('wishFeePercentInput').value) || 0;
+
+            const newWish = {
+                id: Date.now(),
+                title,
+                category,
+                price,
+                feePercent,
+                contributors: []
+            };
+
+            wishes.unshift(newWish);
+            saveToStorage();
+            render();
+            closeModal('addWishModal');
+            document.getElementById('addWishForm').reset();
+
+            if (tg && tg.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+        }
+
+        function handleContributeSubmit(event) {
+            event.preventDefault();
+            const amount = parseFloat(document.getElementById('contributeAmountInput').value);
+            const name = document.getElementById('contributeNameInput').value;
+            const comment = document.getElementById('contributeCommentInput').value.trim();
+            const secret = document.getElementById('contributeSecretCheckbox').checked;
+
+            // Check if user in blacklist
+            if (blacklist.some(b => name.toLowerCase().includes(b.toLowerCase()))) {
+                alert('Вы находитесь в чёрном списке этой банки и не можете сделать вклад.');
+                return;
+            }
+
+            const wish = wishes.find(w => w.id === activeContributeWishId);
+            if (wish) {
+                wish.contributors.push({
+                    name,
+                    amount,
+                    comment,
+                    secret,
+                    color: currentUser.color
+                });
+                saveToStorage();
+                render();
+                closeModal('contributeModal');
+
+                if (tg && tg.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('success');
+                }
+            }
+        }
+
+        function deleteWish(wishId, event) {
+            event.stopPropagation();
+            if (confirm('Вы уверены, что хотите удалить эту банку?')) {
+                wishes = wishes.filter(w => w.id !== wishId);
+                saveToStorage();
+                render();
+                if (tg && tg.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('warning');
+                }
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Внимание! Все банки и вклады будут удалены. Продолжить?')) {
+                wishes = [];
+                blacklist = [];
+                saveToStorage();
+                render();
+                switchView('wishlist', document.getElementById('navWishlist'));
+                alert('Все данные успешно сброшены.');
+            }
+        }
+
+        function exportData() {
+            const exportObj = { wishes, blacklist };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "banka_gameplan_backup.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // Initial render on load
+        render();
+    </script>
+</body>
+</html>
