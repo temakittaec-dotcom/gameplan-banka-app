@@ -438,37 +438,71 @@
             left: 0;
             right: 0;
             height: 0%;
-            transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             overflow: visible;
+            border-radius: 0 0 20px 20px;
         }
 
-        /* Wave SVG container */
-        .liquid-waves {
-            position: absolute;
-            top: -22px;
-            left: -50%;
-            width: 200%;
-            height: 35px;
-            animation: waveMotion 4s infinite cubic-bezier(0.36, 0.45, 0.63, 0.53);
-            pointer-events: none;
-        }
-
-        .liquid-waves svg {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-
-        @keyframes waveMotion {
-            0% { transform: translateX(0); }
-            50% { transform: translateX(25%); }
-            100% { transform: translateX(50%); }
-        }
-
-        .liquid-body-fill {
+        /* Liquid physics container - simulates pouring/level */
+        .liquid-physics {
             position: absolute;
             top: 0;
             left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to bottom, #1a1a1a 0%, #0d0d0d 100%);
+            border-radius: 0 0 20px 20px;
+            overflow: hidden;
+            transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Liquid with gradient fill - looks like real liquid */
+        .liquid-fill {
+            position: absolute;
+            top: 4px;
+            left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to bottom, #00FF66 0%, #00CC52 50%, #00A344 100%);
+            border-radius: 0 0 20px 20px;
+            transition: height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 2px 10px rgba(0,255,102,0.3);
+        }
+
+        /* Bubbles effect - occasional floating up */
+        .bubble {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            animation: bubbleFloat 2.5s infinite ease-out;
+            pointer-events: none;
+            box-shadow: 0 0 6px rgba(255,255,255,0.8);
+        }
+
+        @keyframes bubbleFloat {
+            0% { opacity: 0; bottom: 0%; transform: translateX(0) scale(0.6); }
+            20% { opacity: 0.9; transform: translateX(-4px) scale(1); }
+            50% { transform: translateX(4px) scale(1.1); }
+            80% { opacity: 0.8; transform: translateX(-3px) scale(1); }
+            100% { opacity: 0; bottom: 100%; transform: translateX(2px) scale(0.8); }
+        }
+
+        /* Water splashing / swaying surface wave animation */
+        .liquid-surface-wave {
+            position: absolute;
+            top: -8px;
+            left: -20%;
+            right: -20%;
+            height: 16px;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.7) 0%, rgba(0,255,102,0.3) 50%, transparent 80%);
+            border-radius: 50%;
+            animation: waveSway 2.2s infinite ease-in-out alternate;
+            pointer-events: none;
+            filter: blur(1px);
+        }
+
+        @keyframes waveSway {
+            0% { transform: rotate(-3deg) translateY(0px) scaleX(1); }
+            50% { transform: rotate(3deg) translateY(-2px) scaleX(1.05); }
+            100% { transform: rotate(-2deg) translateY(1px) scaleX(0.98); }
         }
 
         .jar-glass-shine {
@@ -495,9 +529,39 @@
         .contributor-item-row {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
+            align-items: center;
             padding: 10px 0;
             border-bottom: 1px solid #161616;
+            font-size: 13px;
+        }
+
+        .contributor-right-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .contributor-color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 6px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .contributor-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            flex-shrink: 0;
+            background: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
             font-size: 13px;
         }
 
@@ -807,6 +871,17 @@
                 <div id="jarPercentText" style="font-size: 22px; font-weight: 800; color: var(--accent-green); margin-top: 10px;">0%</div>
                 <div id="jarAmountText" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">Собрано 0 ₽ из 0 ₽</div>
 
+                <!-- Share link section -->
+                <div style="margin: 16px 0; padding: 12px; background: #1a1a1a; border-radius: 12px; border: 1px solid #222; text-align: left;">
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Ссылка для друзей:</div>
+                    <input type="text" id="shareLinkInput" style="width: 100%; padding: 10px; background: #0d0d0d; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 13px; margin-bottom: 8px;" readonly>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="copyShareLink()">Копировать</button>
+                        <button class="btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="openShareInTelegram()">Открыть в TG</button>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted);">Ссылка содержит ID банки и сумму для отслеживания</div>
+                </div>
+
                 <!-- Custom color picker for user -->
                 <div class="color-customizer">
                     <span style="font-size: 13px; color: var(--text-secondary);">Цвет вашего вклада:</span>
@@ -1011,14 +1086,16 @@
 
         function updateUserLiquidColor(color) {
             // Check if this color is already used by other contributors in active wish
-            if (activeDetailWishId !== null) {
-                const wish = wishes.find(w => w.id === activeDetailWishId);
+            const targetWishId = activeDetailWishId || activeContributeWishId;
+            if (targetWishId !== null) {
+                const wish = wishes.find(w => w.id === targetWishId);
                 if (wish) {
                     const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
-                    const colorCount = usedColors.filter(c => c === color).length;
-                    if (colorCount > 0) {
-                        // Color is already used, show error and pick alternative
+                    if (usedColors.includes(color)) {
+                        // Color is already used, show error
                         showColorConflictError(color);
+                        // Reset picker to current color
+                        document.getElementById('userLiquidColorPicker').value = currentUser.color;
                         return;
                     }
                 }
@@ -1036,20 +1113,31 @@
         }
 
         function showColorConflictError(selectedColor) {
-            // Remove any existing error msg
-            const existing = document.querySelector('.color-error-msg');
-            if (existing) existing.remove();
-
-            const errorMsg = document.createElement('div');
-            errorMsg.className = 'color-error-msg';
-            errorMsg.innerText = 'Этот цвет уже используется другими участниками. Выберите другой цвет.';
             const colorInput = document.getElementById('userLiquidColorPicker');
-            colorInput.parentNode.appendChild(errorMsg);
+            const errorMsgText = 'Этот цвет уже занят другим участником. Пожалуйста, выберите другой цвет.';
 
-            // Remove after 3 seconds
-            setTimeout(() => {
-                errorMsg.remove();
-            }, 3000);
+            if (colorInput && colorInput.offsetParent !== null) {
+                // Remove any existing error msg
+                const existing = document.querySelector('.color-error-msg');
+                if (existing) existing.remove();
+
+                const errorMsg = document.createElement('div');
+                errorMsg.className = 'color-error-msg';
+                errorMsg.style.display = 'block';
+                errorMsg.innerText = errorMsgText;
+                colorInput.parentNode.appendChild(errorMsg);
+
+                // Remove after 3 seconds
+                setTimeout(() => {
+                    if (errorMsg.parentNode) errorMsg.remove();
+                }, 3000);
+            } else {
+                if (tg && tg.showAlert) {
+                    tg.showAlert(errorMsgText);
+                } else {
+                    alert(errorMsgText);
+                }
+            }
         }
 
         // Render main view
@@ -1145,10 +1233,11 @@
             });
         }
 
-        // Open Jar Detail View with Mixed Liquid & Waves
+        // Open Jar Detail View with Physical Liquid
         function openJarDetail(wishId) {
             activeDetailWishId = wishId;
             renderJarDetail(wishId);
+            updateShareLink(wishId);
             switchView('jar-detail', null);
         }
 
@@ -1171,10 +1260,10 @@
             const liquidContainer = document.getElementById('jarLiquidContainer');
             liquidContainer.style.height = percent + '%';
 
-            // Generate mixed liquid gradient & wavy SVG layers
+            // Generate physical liquid with color-proportional gradient
             const fillEl = document.getElementById('liquidBodyFill');
             if (w.contributors.length === 0) {
-                fillEl.style.background = '#1a1a1a';
+                fillEl.style.height = '0%';
                 fillEl.innerHTML = '';
             } else {
                 // Collect colors proportional to amounts
@@ -1189,19 +1278,18 @@
                     gradientStops.push(`${color} ${start}%, ${color} ${end}%`);
                 });
 
-                fillEl.style.background = `linear-gradient(to top, ${gradientStops.join(', ')})`;
+                fillEl.style.background = `linear-gradient(to bottom, ${gradientStops.join(', ')})`;
+                fillEl.style.height = percent + '%';
 
-                // Add animated SVG waves on top of liquid
-                fillEl.innerHTML = `
-                    <div class="liquid-waves">
-                        <svg viewBox="0 0 800 88" preserveAspectRatio="none">
-                            <path d="M0,25 C150,65 350,-15 500,25 C650,65 750,15 800,25 L800,88 L0,88 Z" fill="rgba(255,255,255,0.18)"></path>
-                        </svg>
-                        <svg viewBox="0 0 800 88" preserveAspectRatio="none">
-                            <path d="M0,35 C200,5 400,55 600,25 C700,10 750,40 800,30 L800,88 L0,88 Z" fill="rgba(0,0,0,0.15)"></path>
-                        </svg>
-                    </div>
-                `;
+                // Add bubble effects occasionally
+                if (w.contributors.length > 0 && Math.random() > 0.7) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    bubble.style.left = Math.random() * 90 + '%';
+                    bubble.style.animationDuration = (2 + Math.random() * 2) + 's';
+                    fillEl.appendChild(bubble);
+                    setTimeout(() => bubble.remove(), 3000);
+                }
             }
 
            // Contributors list in detail
@@ -1213,20 +1301,8 @@
                 w.contributors.forEach((c) => {
                     const row = document.createElement('div');
                     row.className = 'contributor-item-row';
-                    const userColor = c.color || '#00FF66';
-                    // Check for duplicate colors and assign unique one if needed
-                    const allColors = w.contributors.filter(x => x.color).map(x => x.color);
-                    let finalColor = userColor;
-                    const colorCount = allColors.filter(c => c === userColor).length;
-                    if (colorCount > 1) {
-                        // Generate a unique color if this color is already used by multiple users
-                        const colorCodes = ['#00FF66', '#FF6B6B', '#4ECDC4', '#44A08C', '#F9CA24', '#F09326', '#E76F51'];
-                        const usedColors = allColors.filter(c => c !== undefined);
-                        const availableColors = colorCodes.filter(c => !usedColors.includes(c));
-                        if (availableColors.length > 0) {
-                            finalColor = availableColors[0];
-                        }
-                    }
+                    const finalColor = c.color || '#00FF66';
+
                     if (c.secret) {
                         row.innerHTML = `
                             <div style="display:flex; align-items:flex-start; gap:12px;">
@@ -1241,11 +1317,20 @@
                             <span style="font-weight: 700; color: var(--text-secondary);">${c.amount.toLocaleString()} ₽</span>
                         `;
                     } else {
+                        // Show Telegram avatar if photoUrl is available, otherwise use initials with color
+                        const avatarEl = document.createElement('div');
+                        avatarEl.style.cssText = `width:36px; height:36px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; color:#000; font-size:14px;`;
+
+                        if (c.photoUrl) {
+                            avatarEl.innerHTML = `<img src="${c.photoUrl}" alt="${c.name} avatar" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">`;
+                        } else {
+                            avatarEl.style.background = finalColor;
+                            avatarEl.innerText = c.name ? c.name.charAt(0) : 'U';
+                        }
+
                         row.innerHTML = `
                             <div style="display:flex; align-items:flex-start; gap:12px;">
-                                <div style="width:36px; height:36px; border-radius:50%; background:${finalColor}; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; color:#000; font-size:14px;">
-                                    ${c.name ? c.name.charAt(0) : 'U'}
-                                </div>
+                                ${avatarEl.outerHTML}
                                 <div style="flex:1;">
                                     <span><strong>${c.name}</strong></span>
                                     ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
@@ -1369,6 +1454,47 @@
             }
         }
 
+        function copyShareLink() {
+            const input = document.getElementById('shareLinkInput');
+            if (input) {
+                input.select();
+                input.setSelectionRange(0, 99999); // For mobile
+                navigator.clipboard.writeText(input.value);
+                if (tg && tg.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('success');
+                }
+                alert('Ссылка скопирована в буфер!');
+            }
+        }
+
+        function openShareInTelegram() {
+            const input = document.getElementById('shareLinkInput');
+            if (input && tg && tg.openTelegramLink) {
+                tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(input.value)}`);
+            } else if (input) {
+                const link = input.value;
+                // Fallback: open new window with share
+                window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}`, '_blank');
+            }
+        }
+
+        // Generate and manage share link
+        function generateShareLink(wishId) {
+            const wish = wishes.find(w => w.id === wishId);
+            if (!wish) return '';
+            const encodedTitle = encodeURIComponent(wish.title);
+            const encodedCategory = encodeURIComponent(wish.category);
+            return `https://t.me/bankaGameplan_bot?start=contribute&wish=${wishId}&amount=` + Math.floor(Math.random() * 10000);
+        }
+
+        function updateShareLink(wishId) {
+            const link = generateShareLink(wishId);
+            const input = document.getElementById('shareLinkInput');
+            if (input && link) {
+                input.value = link;
+            }
+        }
+
         // Form Handlers & Actions
         function handleAddNewWish(event) {
             event.preventDefault();
@@ -1400,43 +1526,53 @@
         function handleContributeSubmit(event) {
             event.preventDefault();
             const amount = parseFloat(document.getElementById('contributeAmountInput').value);
-            const name = document.getElementById('contributeNameInput').value;
+            const name = document.getElementById('contributeNameInput').value.trim();
             const comment = document.getElementById('contributeCommentInput').value.trim();
             const secret = document.getElementById('contributeSecretCheckbox').checked;
 
-            // Check if user in blacklist
-            if (blacklist.some(b => name.toLowerCase().includes(b.toLowerCase()))) {
-                alert('Вы находитесь в чёрном списке этой банки и не можете сделать вклад.');
+            // Check if user in blacklist (exact match on trimmed name/username)
+            if (blacklist.some(b => name.toLowerCase() === b.trim().toLowerCase())) {
+                const msg = 'Вы находитесь в чёрном списке этой банки и не можете сделать вклад.';
+                if (tg && tg.showAlert) tg.showAlert(msg);
+                else alert(msg);
                 return;
             }
 
             // Check minimum deposit amount
             if (amount < 50) {
-                alert('Минимальная сумма вклада — 50 ₽');
+                const msg = 'Минимальная сумма вклада — 50 ₽';
+                if (tg && tg.showAlert) tg.showAlert(msg);
+                else alert(msg);
                 return;
             }
 
-            // Check for duplicate colors in the active wish
-            if (activeDetailWishId !== null) {
-                const wish = wishes.find(w => w.id === activeDetailWishId);
-                if (wish) {
-                    const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
-                    const colorCount = usedColors.filter(c => c === currentUser.color).length;
-                    if (colorCount > 0) {
-                        showColorConflictError(currentUser.color);
+            const targetWishId = activeContributeWishId !== null ? activeContributeWishId : activeDetailWishId;
+            const wish = wishes.find(w => w.id === targetWishId);
+
+            if (wish) {
+                // Determine a unique color for the contributor if conflict arises
+                let finalColor = currentUser.color;
+                const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
+
+                if (usedColors.includes(finalColor)) {
+                    // Try to pick an available color from default palette
+                    const palette = ['#00FF66', '#FF6B6B', '#4ECDC4', '#F9CA24', '#F09326', '#E76F51', '#9B59B6'];
+                    const available = palette.find(p => !usedColors.includes(p));
+                    if (available) {
+                        finalColor = available;
+                    } else {
+                        showColorConflictError(finalColor);
                         return;
                     }
                 }
-            }
 
-            const wish = wishes.find(w => w.id === activeContributeWishId);
-            if (wish) {
                 wish.contributors.push({
                     name,
                     amount,
                     comment,
                     secret,
-                    color: currentUser.color
+                    color: finalColor,
+                    photoUrl: currentUser.photoUrl
                 });
                 saveToStorage();
                 render();
@@ -1448,19 +1584,19 @@
             }
         }
 
-        function deleteWish(wishId, event) {
+        async function deleteWish(wishId, event) {
             event.stopPropagation();
-            // Find the wish card
             const wishCard = document.querySelector(`.wish-card[data-id="${wishId}"]`);
             if (!wishCard) return;
 
             const wish = wishes.find(w => w.id === wishId);
-            const currentSum = wish ? wish.contributors.reduce((acc, c) => acc + c.amount, 0) : 0;
+            if (!wish) return;
 
-            // Show custom confirmation modal instead of page message
-            if (!showDeleteConfirmation(wish, currentSum)) {
-                return;
-            }
+            const currentSum = wish.contributors.reduce((acc, c) => acc + c.amount, 0);
+
+            // Wait for user confirmation
+            const confirmed = await showDeleteConfirmation(wish, currentSum);
+            if (!confirmed) return;
 
             wishes = wishes.filter(w => w.id !== wishId);
             saveToStorage();
@@ -1471,11 +1607,17 @@
         }
 
         function showDeleteConfirmation(wish, currentSum) {
-            // Check if there are contributions
-            if (currentSum > 0) {
-                // Create custom confirmation
+            return new Promise((resolve) => {
                 const existingModal = document.getElementById('delete-confirm-modal');
                 if (existingModal) existingModal.remove();
+
+                const subText = currentSum > 0
+                    ? `${wish.contributors.length} вкладов на сумму ${currentSum.toLocaleString()} ₽`
+                    : `Вкладов пока нет`;
+
+                const descriptionText = currentSum > 0
+                    ? `Вы уверены, что хотите удалить эту банку? Все вклады будут безвозвратно удалены.`
+                    : `Вы уверены, что хотите удалить эту банку?`;
 
                 const modal = document.createElement('div');
                 modal.id = 'delete-confirm-modal';
@@ -1499,64 +1641,61 @@
                         text-align: center;
                         color: #fff;
                     ">
-                        <div style="font-size: 14px; margin-bottom: 16px;">Банка "${wish.title}" имеет вклады</div>
-                        <div style="font-size: 13px; color: #999; margin-bottom: 20px;">${wish.contributors.length} вкладов на сумму ${currentSum.toLocaleString()} ₽</div>
-                        <p style="font-size: 13px; margin-bottom: 24px; line-height: 1.5;">Вы уверены, что хотите удалить эту банку? Все вклады будут Permanently deleted.</p>
-                        <div style="display: flex; gap: 16px; justify-content: center;">
+                        <div style="font-size: 16px; font-weight: 800; margin-bottom: 8px;">Удаление банки</div>
+                        <div style="font-size: 14px; font-weight: 600; color: var(--accent-green); margin-bottom: 4px;">"${wish.title}"</div>
+                        <div style="font-size: 12px; color: #999; margin-bottom: 20px;">${subText}</div>
+                        <p style="font-size: 13px; margin-bottom: 24px; line-height: 1.5; color: #ccc;">${descriptionText}</p>
+                        <div style="display: flex; gap: 12px; justify-content: center;">
                             <button id="delete-yes" style="
                                 background: #FF3344;
                                 color: #fff;
                                 border: none;
-                                padding: 12px 24px;
+                                padding: 12px 20px;
                                 border-radius: 12px;
                                 font-weight: 700;
                                 font-size: 14px;
                                 cursor: pointer;
+                                flex: 1;
                             ">Да, удалить</button>
                             <button id="delete-no" style="
                                 background: #151515;
                                 color: #999;
                                 border: 1px solid #333;
-                                padding: 12px 24px;
+                                padding: 12px 20px;
                                 border-radius: 12px;
                                 font-weight: 600;
                                 font-size: 14px;
                                 cursor: pointer;
-                            ">Нет</button>
+                                flex: 1;
+                            ">Отмена</button>
                         </div>
                     </div>
                 `;
                 document.body.appendChild(modal);
 
-                // Handle button clicks
-                document.getElementById('delete-yes').onclick = () => {
-                    document.body.removeChild(modal);
-                    return true;
-                };
-                document.getElementById('delete-no').onclick = () => {
-                    document.body.removeChild(modal);
-                    return false;
+                const cleanup = () => {
+                    if (modal.parentNode) modal.parentNode.removeChild(modal);
+                    window.removeEventListener('keydown', handleEsc);
                 };
 
-                // Focus on No button by default, Esc to close
-                modal.addEventListener('keydown', (e) => {
+                const handleEsc = (e) => {
                     if (e.key === 'Escape') {
-                        document.body.removeChild(modal);
-                        document.getElementById('delete-no').onclick();
+                        cleanup();
+                        resolve(false);
                     }
-                });
+                };
 
-                return false; // Wait for button click
-            } else {
-                // No contributions, simple confirmation
-                const existingModal = document.getElementById('delete-confirm-modal');
-                if (existingModal) existingModal.remove();
+                modal.querySelector('#delete-yes').onclick = () => {
+                    cleanup();
+                    resolve(true);
+                };
+                modal.querySelector('#delete-no').onclick = () => {
+                    cleanup();
+                    resolve(false);
+                };
 
-                if (confirm('Вы уверены, что хотите удалить эту банку?')) {
-                    return true;
-                }
-                return false;
-            }
+                window.addEventListener('keydown', handleEsc);
+            });
         }
 
         function clearAllData() {
