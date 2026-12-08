@@ -439,33 +439,35 @@
             right: 0;
             height: 0%;
             transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow: hidden;
+            overflow: visible;
         }
 
         /* Wave SVG container */
         .liquid-waves {
             position: absolute;
-            top: -15px;
-            left: 0;
+            top: -22px;
+            left: -50%;
             width: 200%;
-            height: 30px;
-            animation: waveMotion 3s infinite linear;
+            height: 35px;
+            animation: waveMotion 4s infinite cubic-bezier(0.36, 0.45, 0.63, 0.53);
+            pointer-events: none;
         }
 
         .liquid-waves svg {
-            width: 50%;
+            width: 100%;
             height: 100%;
-            display: inline-block;
+            display: block;
         }
 
         @keyframes waveMotion {
             0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
+            50% { transform: translateX(25%); }
+            100% { transform: translateX(50%); }
         }
 
         .liquid-body-fill {
             position: absolute;
-            top: 15px;
+            top: 0;
             left: 0; right: 0; bottom: 0;
         }
 
@@ -514,6 +516,7 @@
             padding: 12px;
             border-radius: 14px;
             border: 1px solid var(--card-border);
+            flex-wrap: wrap;
         }
 
         .color-customizer input[type="color"] {
@@ -533,6 +536,15 @@
         .color-customizer input[type="color"]::-webkit-color-swatch {
             border: 2px solid var(--accent-green);
             border-radius: 50%;
+        }
+
+        .color-error-msg {
+            width: 100%;
+            font-size: 11px;
+            color: var(--danger-red);
+            text-align: center;
+            display: none;
+            margin-top: 4px;
         }
 
         /* Modals */
@@ -998,14 +1010,46 @@
         }
 
         function updateUserLiquidColor(color) {
+            // Check if this color is already used by other contributors in active wish
+            if (activeDetailWishId !== null) {
+                const wish = wishes.find(w => w.id === activeDetailWishId);
+                if (wish) {
+                    const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
+                    const colorCount = usedColors.filter(c => c === color).length;
+                    if (colorCount > 0) {
+                        // Color is already used, show error and pick alternative
+                        showColorConflictError(color);
+                        return;
+                    }
+                }
+            }
+
             currentUser.color = color;
             localStorage.setItem('gameplan_user_color', color);
+            document.getElementById('userLiquidColorPicker').value = color;
             if (activeDetailWishId !== null) {
                 renderJarDetail(activeDetailWishId);
             }
             if (tg && tg.HapticFeedback) {
                 tg.HapticFeedback.selectionChanged();
             }
+        }
+
+        function showColorConflictError(selectedColor) {
+            // Remove any existing error msg
+            const existing = document.querySelector('.color-error-msg');
+            if (existing) existing.remove();
+
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'color-error-msg';
+            errorMsg.innerText = 'Этот цвет уже используется другими участниками. Выберите другой цвет.';
+            const colorInput = document.getElementById('userLiquidColorPicker');
+            colorInput.parentNode.appendChild(errorMsg);
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                errorMsg.remove();
+            }, 3000);
         }
 
         // Render main view
@@ -1096,6 +1140,7 @@
                         <button class="btn-delete" onclick="deleteWish(${w.id}, event)">Удалить</button>
                     </div>
                 `;
+                card.setAttribute('data-id', w.id);
                 container.appendChild(card);
             });
         }
@@ -1159,7 +1204,7 @@
                 `;
             }
 
-            // Contributors list in detail
+           // Contributors list in detail
             const contribContainer = document.getElementById('detailContributorsList');
             if (w.contributors.length === 0) {
                 contribContainer.innerHTML = `<p style="color: var(--text-secondary); font-size: 13px; padding: 10px 0;">Пока нет вкладов. Станьте первым!</p>`;
@@ -1168,12 +1213,27 @@
                 w.contributors.forEach((c) => {
                     const row = document.createElement('div');
                     row.className = 'contributor-item-row';
-                    const dotColor = c.color || '#00FF66';
+                    const userColor = c.color || '#00FF66';
+                    // Check for duplicate colors and assign unique one if needed
+                    const allColors = w.contributors.filter(x => x.color).map(x => x.color);
+                    let finalColor = userColor;
+                    const colorCount = allColors.filter(c => c === userColor).length;
+                    if (colorCount > 1) {
+                        // Generate a unique color if this color is already used by multiple users
+                        const colorCodes = ['#00FF66', '#FF6B6B', '#4ECDC4', '#44A08C', '#F9CA24', '#F09326', '#E76F51'];
+                        const usedColors = allColors.filter(c => c !== undefined);
+                        const availableColors = colorCodes.filter(c => !usedColors.includes(c));
+                        if (availableColors.length > 0) {
+                            finalColor = availableColors[0];
+                        }
+                    }
                     if (c.secret) {
                         row.innerHTML = `
-                            <div style="display:flex; align-items:flex-start; gap:8px;">
-                                <div style="width:10px; height:10px; border-radius:50%; background:${dotColor}; margin-top:4px;"></div>
-                                <div>
+                            <div style="display:flex; align-items:flex-start; gap:12px;">
+                                <div style="width:36px; height:36px; border-radius:50%; background:${finalColor}; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; color:#000; font-size:14px;">
+                                    ${c.name ? c.name.charAt(0) : 'U'}
+                                </div>
+                                <div style="flex:1;">
                                     <span style="color: var(--text-muted);">🔒 Приватный вклад</span>
                                     ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
                                 </div>
@@ -1182,9 +1242,11 @@
                         `;
                     } else {
                         row.innerHTML = `
-                            <div style="display:flex; align-items:flex-start; gap:8px;">
-                                <div style="width:10px; height:10px; border-radius:50%; background:${dotColor}; margin-top:4px;"></div>
-                                <div>
+                            <div style="display:flex; align-items:flex-start; gap:12px;">
+                                <div style="width:36px; height:36px; border-radius:50%; background:${finalColor}; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; color:#000; font-size:14px;">
+                                    ${c.name ? c.name.charAt(0) : 'U'}
+                                </div>
+                                <div style="flex:1;">
                                     <span><strong>${c.name}</strong></span>
                                     ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
                                 </div>
@@ -1301,7 +1363,7 @@
 
         function openInviteModal() {
             if (tg && tg.openTelegramLink) {
-                tg.openTelegramLink(`https://t.me/share/url?url=https://t.me/BankaGameplanBot&text=Привет! Присоединяйся к моим банкам в BankaGameplan, давай копить вместе! ⚡️`);
+                tg.openTelegramLink(`https://t.me/share/url?url=https://t.me/bankaGameplan_bot&text=Привет! Присоединяйся к моим банкам в BankaGameplan, давай копить вместе! ⚡️`);
             } else {
                 alert('Ссылка для приглашения друзей скопирована!');
             }
@@ -1348,6 +1410,25 @@
                 return;
             }
 
+            // Check minimum deposit amount
+            if (amount < 50) {
+                alert('Минимальная сумма вклада — 50 ₽');
+                return;
+            }
+
+            // Check for duplicate colors in the active wish
+            if (activeDetailWishId !== null) {
+                const wish = wishes.find(w => w.id === activeDetailWishId);
+                if (wish) {
+                    const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
+                    const colorCount = usedColors.filter(c => c === currentUser.color).length;
+                    if (colorCount > 0) {
+                        showColorConflictError(currentUser.color);
+                        return;
+                    }
+                }
+            }
+
             const wish = wishes.find(w => w.id === activeContributeWishId);
             if (wish) {
                 wish.contributors.push({
@@ -1369,13 +1450,112 @@
 
         function deleteWish(wishId, event) {
             event.stopPropagation();
-            if (confirm('Вы уверены, что хотите удалить эту банку?')) {
-                wishes = wishes.filter(w => w.id !== wishId);
-                saveToStorage();
-                render();
-                if (tg && tg.HapticFeedback) {
-                    tg.HapticFeedback.notificationOccurred('warning');
+            // Find the wish card
+            const wishCard = document.querySelector(`.wish-card[data-id="${wishId}"]`);
+            if (!wishCard) return;
+
+            const wish = wishes.find(w => w.id === wishId);
+            const currentSum = wish ? wish.contributors.reduce((acc, c) => acc + c.amount, 0) : 0;
+
+            // Show custom confirmation modal instead of page message
+            if (!showDeleteConfirmation(wish, currentSum)) {
+                return;
+            }
+
+            wishes = wishes.filter(w => w.id !== wishId);
+            saveToStorage();
+            render();
+            if (tg && tg.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred('warning');
+            }
+        }
+
+        function showDeleteConfirmation(wish, currentSum) {
+            // Check if there are contributions
+            if (currentSum > 0) {
+                // Create custom confirmation
+                const existingModal = document.getElementById('delete-confirm-modal');
+                if (existingModal) existingModal.remove();
+
+                const modal = document.createElement('div');
+                modal.id = 'delete-confirm-modal';
+                modal.style.cssText = `
+                    position: fixed;
+                    top: 0; left: 0; right: 0; bottom: 0;
+                    background: rgba(0,0,0,0.85);
+                    z-index: 1001;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                `;
+                modal.innerHTML = `
+                    <div style="
+                        background: #151515;
+                        border: 1px solid #222;
+                        border-radius: 16px;
+                        padding: 24px 32px;
+                        max-width: 400px;
+                        width: 90%;
+                        text-align: center;
+                        color: #fff;
+                    ">
+                        <div style="font-size: 14px; margin-bottom: 16px;">Банка "${wish.title}" имеет вклады</div>
+                        <div style="font-size: 13px; color: #999; margin-bottom: 20px;">${wish.contributors.length} вкладов на сумму ${currentSum.toLocaleString()} ₽</div>
+                        <p style="font-size: 13px; margin-bottom: 24px; line-height: 1.5;">Вы уверены, что хотите удалить эту банку? Все вклады будут Permanently deleted.</p>
+                        <div style="display: flex; gap: 16px; justify-content: center;">
+                            <button id="delete-yes" style="
+                                background: #FF3344;
+                                color: #fff;
+                                border: none;
+                                padding: 12px 24px;
+                                border-radius: 12px;
+                                font-weight: 700;
+                                font-size: 14px;
+                                cursor: pointer;
+                            ">Да, удалить</button>
+                            <button id="delete-no" style="
+                                background: #151515;
+                                color: #999;
+                                border: 1px solid #333;
+                                padding: 12px 24px;
+                                border-radius: 12px;
+                                font-weight: 600;
+                                font-size: 14px;
+                                cursor: pointer;
+                            ">Нет</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+
+                // Handle button clicks
+                document.getElementById('delete-yes').onclick = () => {
+                    document.body.removeChild(modal);
+                    return true;
+                };
+                document.getElementById('delete-no').onclick = () => {
+                    document.body.removeChild(modal);
+                    return false;
+                };
+
+                // Focus on No button by default, Esc to close
+                modal.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        document.body.removeChild(modal);
+                        document.getElementById('delete-no').onclick();
+                    }
+                });
+
+                return false; // Wait for button click
+            } else {
+                // No contributions, simple confirmation
+                const existingModal = document.getElementById('delete-confirm-modal');
+                if (existingModal) existingModal.remove();
+
+                if (confirm('Вы уверены, что хотите удалить эту банку?')) {
+                    return true;
                 }
+                return false;
             }
         }
 
