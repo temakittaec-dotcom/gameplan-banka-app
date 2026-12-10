@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BankaGameplan</title>
+    <!-- v1.3: демо-оплата + синхронизация вкладов через ссылки-подтверждения (C1_) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -382,7 +383,7 @@
             transform: scale(0.96);
         }
 
-        /* JAR DETAIL VIEW (Realistic Jar with Lid & Waves) */
+        /* JAR DETAIL VIEW (canvas jar with live liquid physics) */
         .jar-view-container {
             text-align: center;
             padding: 10px 0;
@@ -390,131 +391,17 @@
 
         .jar-container {
             position: relative;
-            width: 160px;
-            margin: 20px auto;
+            width: 180px;
+            margin: 16px auto 6px;
         }
 
-        /* Jar lid */
-        .jar-lid {
-            width: 100px;
-            height: 24px;
-            background: linear-gradient(135deg, #444, #222);
-            border: 2px solid #555;
-            border-radius: 6px 6px 0 0;
-            margin: 0 auto;
-            position: relative;
-            z-index: 20;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-        }
-
-        .jar-lid::after {
-            content: '';
-            position: absolute;
-            bottom: -6px;
-            left: -10px;
-            width: 120px;
-            height: 6px;
-            background: #333;
-            border-radius: 3px;
-            border: 1px solid #555;
-        }
-
-        .jar-body {
-            position: relative;
-            width: 150px;
-            height: 230px;
-            margin: 0 auto;
-            background: rgba(20, 20, 20, 0.7);
-            border: 3px solid #333;
-            border-top: none;
-            border-radius: 0 0 25px 25px;
-            overflow: hidden;
-            box-shadow: inset 0 0 25px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5);
-        }
-
-        .liquid-container {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 0%;
-            transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow: visible;
-            border-radius: 0 0 20px 20px;
-        }
-
-        /* Liquid physics container - simulates pouring/level */
-        .liquid-physics {
-            position: absolute;
-            top: 0;
-            left: 0; right: 0; bottom: 0;
-            background: linear-gradient(to bottom, #1a1a1a 0%, #0d0d0d 100%);
-            border-radius: 0 0 20px 20px;
-            overflow: hidden;
-            transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        /* Liquid with gradient fill - looks like real liquid */
-        .liquid-fill {
-            position: absolute;
-            top: 4px;
-            left: 0; right: 0; bottom: 0;
-            background: linear-gradient(to bottom, #00FF66 0%, #00CC52 50%, #00A344 100%);
-            border-radius: 0 0 20px 20px;
-            transition: height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 2px 10px rgba(0,255,102,0.3);
-        }
-
-        /* Bubbles effect - occasional floating up */
-        .bubble {
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            background: rgba(255,255,255,0.6);
-            border-radius: 50%;
-            animation: bubbleFloat 2.5s infinite ease-out;
-            pointer-events: none;
-            box-shadow: 0 0 6px rgba(255,255,255,0.8);
-        }
-
-        @keyframes bubbleFloat {
-            0% { opacity: 0; bottom: 0%; transform: translateX(0) scale(0.6); }
-            20% { opacity: 0.9; transform: translateX(-4px) scale(1); }
-            50% { transform: translateX(4px) scale(1.1); }
-            80% { opacity: 0.8; transform: translateX(-3px) scale(1); }
-            100% { opacity: 0; bottom: 100%; transform: translateX(2px) scale(0.8); }
-        }
-
-        /* Water splashing / swaying surface wave animation */
-        .liquid-surface-wave {
-            position: absolute;
-            top: -8px;
-            left: -20%;
-            right: -20%;
-            height: 16px;
-            background: radial-gradient(ellipse at center, rgba(255,255,255,0.7) 0%, rgba(0,255,102,0.3) 50%, transparent 80%);
-            border-radius: 50%;
-            animation: waveSway 2.2s infinite ease-in-out alternate;
-            pointer-events: none;
-            filter: blur(1px);
-        }
-
-        @keyframes waveSway {
-            0% { transform: rotate(-3deg) translateY(0px) scaleX(1); }
-            50% { transform: rotate(3deg) translateY(-2px) scaleX(1.05); }
-            100% { transform: rotate(-2deg) translateY(1px) scaleX(0.98); }
-        }
-
-        .jar-glass-shine {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            width: 10px;
-            height: 75%;
-            background: linear-gradient(to right, rgba(255,255,255,0.12), transparent);
-            border-radius: 5px;
-            pointer-events: none;
-            z-index: 10;
+        #jarCanvas {
+            display: block;
+            width: 180px;
+            height: 300px;
+            touch-action: none;
+            cursor: pointer;
+            filter: drop-shadow(0 14px 22px rgba(0,0,0,0.55));
         }
 
         .jar-stats-info {
@@ -773,6 +660,71 @@
             transform: scale(1.1);
         }
 
+        /* Friends */
+        .friend-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+
+        .friend-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: #000;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .friend-main { flex: 1; min-width: 0; }
+        .friend-name { font-size: 14px; font-weight: 700; }
+
+        .friend-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .friend-send-btn {
+            background: var(--accent-green);
+            color: #000;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .friend-send-btn:active { transform: scale(0.95); }
+
+        .friend-remove-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px 6px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        select.form-input { appearance: none; }
+
         /* Empty State */
         .empty-state {
             text-align: center;
@@ -856,16 +808,9 @@
                 <h2 id="detailWishTitle" style="font-size: 20px; font-weight: 800; margin-bottom: 4px;">Цель</h2>
                 <p id="detailWishCategory" style="color: var(--accent-green); font-size: 12px; font-weight: 700; text-transform: uppercase;">Категория</p>
 
-                <!-- Realistic Jar with Lid & Waves -->
+                <!-- Realistic jar with live liquid physics (canvas) -->
                 <div class="jar-container">
-                    <div class="jar-lid"></div>
-                    <div class="jar-body">
-                        <div class="jar-glass-shine"></div>
-                        <div class="liquid-container" id="jarLiquidContainer">
-                            <!-- Multi-color wave layers generated via JS -->
-                            <div class="liquid-body-fill" id="liquidBodyFill"></div>
-                        </div>
-                    </div>
+                    <canvas id="jarCanvas"></canvas>
                 </div>
 
                 <div id="jarPercentText" style="font-size: 22px; font-weight: 800; color: var(--accent-green); margin-top: 10px;">0%</div>
@@ -879,7 +824,7 @@
                         <button class="btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="copyShareLink()">Копировать</button>
                         <button class="btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="openShareInTelegram()">Открыть в TG</button>
                     </div>
-                    <div style="font-size: 11px; color: var(--text-muted);">Ссылка содержит ID банки и сумму для отслеживания</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">Друг откроет ссылку — банка добавится в его приложение, и он сможет внести вклад</div>
                 </div>
 
                 <!-- Custom color picker for user -->
@@ -900,25 +845,27 @@
         </div>
 
         <!-- VIEW 3: FRIENDS / COMMUNITY (Друзья) -->
-        <div id="view-friends" class="view">
+<div id="view-friends" class="view">
             <div class="section-header">
-                <div class="section-title">Вклады друзей</div>
+                <div class="section-title">Друзья</div>
+                <button class="btn-outline" onclick="openModal('addFriendModal')">+ Друг</button>
+            </div>
+
+            <div id="friendsList"></div>
+
+            <div class="section-header" style="margin-top: 20px;">
+                <div class="section-title">Банки друзей</div>
                 <button class="btn-outline" onclick="openInviteModal()">Пригласить</button>
             </div>
+            <div id="friendJarsContainer"></div>
 
-            <div class="stats-card" style="margin-bottom: 16px; padding: 16px;">
-                <div class="stats-title">Совместные банки</div>
-                <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin-top: 4px;">
-                    Копите на подарки вместе с друзьями через Telegram-бота!
-                </div>
+            <div class="section-header" style="margin-top: 20px;">
+                <div class="section-title">Активность друзей</div>
             </div>
-
-            <div id="friendsActivityContainer">
-                <!-- Activity list -->
-            </div>
+            <div id="friendsActivityContainer"></div>
         </div>
 
-        <!-- VIEW 4: SETTINGS / PROFILE (Настройки и Чёрный список) -->
+                <!-- VIEW 4: SETTINGS / PROFILE (Настройки и Чёрный список) -->
         <div id="view-settings" class="view">
             <div class="stats-card" style="text-align: center; padding: 24px 20px;">
                 <div class="avatar" id="profileAvatarContainer" style="width: 70px; height: 70px; margin: 0 auto 12px auto; font-size: 24px;">
@@ -964,7 +911,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             Желания
         </button>
-        <button class="nav-item" onclick="switchView('friends', this)">
+        <button class="nav-item" id="navFriends" onclick="switchView('friends', this)">
             <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
             Друзья
         </button>
@@ -1016,6 +963,12 @@
                     <label class="form-label">Сумма вклада (₽)</label>
                     <input type="number" id="contributeAmountInput" class="form-input" placeholder="1000" required min="50">
                 </div>
+                <div class="form-group" id="contributeFriendGroup">
+                    <label class="form-label">Вклад от друга (необязательно)</label>
+                    <select id="contributeFriendSelect" class="form-input" onchange="contributeFriendChanged()">
+                        <option value="">От меня</option>
+                    </select>
+                </div>
                 <div class="form-group">
                     <label class="form-label">Ваше имя</label>
                     <input type="text" id="contributeNameInput" class="form-input" placeholder="Алексей" required>
@@ -1029,7 +982,112 @@
                     Сделать вклад приватным (скрыть от других)
                 </label>
                 <button type="submit" class="btn-green" style="margin-top: 20px;">Внести в банку ⚡️</button>
+                <p style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">Вклад в банку друга проходит демо-оплату (деньги не списываются), затем отправь владельцу ссылку-подтверждение.</p>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Add Friend -->
+    <div class="modal-overlay" id="addFriendModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Добавить друга
+                <button class="close-modal" onclick="closeModal('addFriendModal')">&times;</button>
+            </div>
+            <form id="addFriendForm" onsubmit="handleAddFriendSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Telegram @username</label>
+                    <input type="text" id="friendUsernameInput" class="form-input" placeholder="durov" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Имя (необязательно)</label>
+                    <input type="text" id="friendNameInput" class="form-input" placeholder="Павел">
+                </div>
+                <button type="submit" class="btn-green" style="margin-top: 10px;">Добавить друга ⚡️</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Send money to friend's jar -->
+    <div class="modal-overlay" id="sendMoneyModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Отправить деньги
+                <button class="close-modal" onclick="closeModal('sendMoneyModal')">&times;</button>
+            </div>
+            <p id="sendMoneyFriendLabel" style="color: var(--text-secondary); font-size: 13px; margin-bottom: 16px;"></p>
+            <form id="sendMoneyForm" onsubmit="handleSendMoneySubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Банка друга</label>
+                    <select id="sendJarSelect" class="form-input"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Сумма (₽)</label>
+                    <input type="number" id="sendAmountInput" class="form-input" placeholder="1000" required min="10">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Комментарий</label>
+                    <input type="text" id="sendCommentInput" class="form-input" placeholder="На твою мечту!">
+                </div>
+                <button type="submit" class="btn-green" style="margin-top: 10px;">Записать вклад и перевести ⚡️</button>
+            </form>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">Оплата имитируется (демо-режим). После неё приложение даст ссылку-подтверждение для владельца банки.</p>
+        </div>
+    </div>
+
+
+    <!-- MODAL: Demo Payment -->
+    <div class="modal-overlay" id="demoPaymentModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Оплата
+                <button class="close-modal" onclick="closeModal('demoPaymentModal')">&times;</button>
+            </div>
+            <div style="text-align:center; padding: 12px 0 4px;">
+                <div id="demoPayTitle" style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;"></div>
+                <div id="demoPayAmount" style="font-size: 32px; font-weight: 700; color: var(--accent-green);"></div>
+                <div id="demoPayFrom" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; background:#151515; border-radius:10px; padding:12px; margin:14px 0;">
+                <div style="width:34px;height:24px;border-radius:4px;background:linear-gradient(135deg,#4ECDC4,#9B59B6); flex-shrink:0;"></div>
+                <div style="font-size:13px;">Telegram Wallet <span style="color:var(--text-muted)">•••• 4242</span></div>
+                <div style="margin-left:auto; font-size:10px; color:var(--accent-green); border:1px solid rgba(0,255,102,0.4); border-radius:6px; padding:2px 6px;">ДЕМО</div>
+            </div>
+            <button id="demoPayButton" class="btn-green" style="width:100%;" onclick="executeDemoPayment()">Оплатить ⚡️</button>
+            <p id="demoPayStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 10px; text-align:center;">Оплата имитируется (демо-режим): деньги не списываются.</p>
+        </div>
+    </div>
+
+    <!-- MODAL: Outgoing confirmation link -->
+    <div class="modal-overlay" id="confirmationLinkModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Подтверждение вклада
+                <button class="close-modal" onclick="closeModal('confirmationLinkModal')">&times;</button>
+            </div>
+            <p id="confLinkText" style="color: var(--text-secondary); font-size: 13px; margin-bottom: 12px;"></p>
+            <textarea id="confLinkInput" readonly style="width:100%; background:#151515; color:var(--text-primary); border:1px solid #2a2a2a; border-radius:8px; padding:10px; font-size:11px; min-height:64px;" onclick="this.select()"></textarea>
+            <button class="btn-outline" style="width:100%; margin-top:10px;" onclick="copyConfirmationLink()">Скопировать ссылку</button>
+            <button id="confLinkChatButton" class="btn-green" style="width:100%; margin-top:8px;">Скопировать и открыть чат</button>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">Владелец откроет ссылку, проверит вклад и добавит его в свою банку.</p>
+        </div>
+    </div>
+
+    <!-- MODAL: Incoming contribution confirmation -->
+    <div class="modal-overlay" id="confirmContributionModal">
+        <div class="modal-sheet">
+            <div class="modal-title">
+                Входящий вклад
+                <button class="close-modal" onclick="declineIncomingContribution()">&times;</button>
+            </div>
+            <div style="background:#151515; border-radius:10px; padding:14px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;"><span style="color:var(--text-muted)">От кого:</span><span id="incConfFrom"></span></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;"><span style="color:var(--text-muted)">Сумма:</span><span id="incConfAmount" style="color:var(--accent-green); font-weight:700;"></span></div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;"><span style="color:var(--text-muted)">Банка:</span><span id="incConfJar"></span></div>
+                <div style="display:flex; justify-content:space-between; font-size:13px;"><span style="color:var(--text-muted)">Комментарий:</span><span id="incConfComment"></span></div>
+            </div>
+            <button class="btn-green" style="width:100%;" onclick="confirmIncomingContribution()">Добавить вклад в банку</button>
+            <button class="btn-outline" style="width:100%; margin-top:8px;" onclick="declineIncomingContribution()">Отклонить</button>
         </div>
     </div>
 
@@ -1049,6 +1107,7 @@
             name: tgUser?.first_name || "Игрок Gameplan",
             id: tgUser?.id || 948271,
             photoUrl: tgUser?.photo_url || null,
+            username: tgUser?.username || null,
             color: localStorage.getItem('gameplan_user_color') || "#00FF66"
         };
 
@@ -1068,6 +1127,8 @@
             });
         }
         renderUserAvatar();
+        const userSubEl = document.getElementById('userSub');
+        if (userSubEl) userSubEl.innerText = tgUser?.username ? '@' + tgUser.username : 'Gameplan Bot';
 
         document.getElementById('profileName').innerText = currentUser.name;
         document.getElementById('profileId').innerText = currentUser.id;
@@ -1076,19 +1137,45 @@
         // LocalStorage state load
         let wishes = JSON.parse(localStorage.getItem('gameplan_wishes')) || [];
         let blacklist = JSON.parse(localStorage.getItem('gameplan_blacklist')) || [];
+        let friends = JSON.parse(localStorage.getItem('gameplan_friends')) || [];
+        let friendJars = JSON.parse(localStorage.getItem('gameplan_friend_jars')) || [];
         let activeContributeWishId = null;
+        let activeContributeKind = 'wish';
         let activeDetailWishId = null;
 
         function saveToStorage() {
             localStorage.setItem('gameplan_wishes', JSON.stringify(wishes));
             localStorage.setItem('gameplan_blacklist', JSON.stringify(blacklist));
+            localStorage.setItem('gameplan_friends', JSON.stringify(friends));
+            localStorage.setItem('gameplan_friend_jars', JSON.stringify(friendJars));
+        }
+
+        // HTML-escape user input before it goes into markup
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        function alertMsg(msg) {
+            if (tg && tg.showAlert) tg.showAlert(msg);
+            else alert(msg);
+        }
+
+        const FRIEND_COLORS = ['#FF6B6B', '#4ECDC4', '#F9CA24', '#F09326', '#E76F51', '#9B59B6', '#00FF66'];
+        function nextFriendColor() {
+            const used = friends.map(f => f.color);
+            const free = FRIEND_COLORS.find(c => !used.includes(c));
+            return free || FRIEND_COLORS[friends.length % FRIEND_COLORS.length];
         }
 
         function updateUserLiquidColor(color) {
             // Check if this color is already used by other contributors in active wish
             const targetWishId = activeDetailWishId || activeContributeWishId;
             if (targetWishId !== null) {
-                const wish = wishes.find(w => w.id === targetWishId);
+                const wish = activeContributeKind === 'friendJar'
+                    ? friendJars.find(j => j.id === targetWishId)
+                    : wishes.find(w => w.id === targetWishId);
                 if (wish) {
                     const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
                     if (usedColors.includes(color)) {
@@ -1144,6 +1231,8 @@
         function render() {
             renderWishlist();
             renderStats();
+            renderFriends();
+            renderFriendJars();
             renderFriendsActivity();
             renderBlacklist();
             if (activeDetailWishId !== null) {
@@ -1199,8 +1288,8 @@
                 card.innerHTML = `
                     <div class="wish-top">
                         <div class="wish-info">
-                            <span class="wish-category">${w.category}</span>
-                            <h3>${w.title}</h3>
+                            <span class="wish-category">${esc(w.category)}</span>
+                            <h3>${esc(w.title)}</h3>
                         </div>
                         <div class="wish-price-block">
                             <div class="wish-price">${totalTarget.toLocaleString()} ₽</div>
@@ -1238,6 +1327,7 @@
             activeDetailWishId = wishId;
             renderJarDetail(wishId);
             updateShareLink(wishId);
+            resetJarPour();
             switchView('jar-detail', null);
         }
 
@@ -1256,41 +1346,9 @@
             document.getElementById('jarPercentText').innerText = percent + '%';
             document.getElementById('jarAmountText').innerText = `Собрано ${currentSum.toLocaleString()} ₽ из ${totalTarget.toLocaleString()} ₽`;
 
-            // Height of liquid container
-            const liquidContainer = document.getElementById('jarLiquidContainer');
-            liquidContainer.style.height = percent + '%';
+            // Feed the canvas liquid simulation
+            updateJarLiquid(w.contributors, percent);
 
-            // Generate physical liquid with color-proportional gradient
-            const fillEl = document.getElementById('liquidBodyFill');
-            if (w.contributors.length === 0) {
-                fillEl.style.height = '0%';
-                fillEl.innerHTML = '';
-            } else {
-                // Collect colors proportional to amounts
-                let gradientStops = [];
-                let accumulatedPercent = 0;
-                w.contributors.forEach(c => {
-                    const share = c.amount / Math.max(1, currentSum);
-                    const color = c.color || '#00FF66';
-                    const start = accumulatedPercent * 100;
-                    accumulatedPercent += share;
-                    const end = accumulatedPercent * 100;
-                    gradientStops.push(`${color} ${start}%, ${color} ${end}%`);
-                });
-
-                fillEl.style.background = `linear-gradient(to bottom, ${gradientStops.join(', ')})`;
-                fillEl.style.height = percent + '%';
-
-                // Add bubble effects occasionally
-                if (w.contributors.length > 0 && Math.random() > 0.7) {
-                    const bubble = document.createElement('div');
-                    bubble.className = 'bubble';
-                    bubble.style.left = Math.random() * 90 + '%';
-                    bubble.style.animationDuration = (2 + Math.random() * 2) + 's';
-                    fillEl.appendChild(bubble);
-                    setTimeout(() => bubble.remove(), 3000);
-                }
-            }
 
            // Contributors list in detail
             const contribContainer = document.getElementById('detailContributorsList');
@@ -1311,7 +1369,7 @@
                                 </div>
                                 <div style="flex:1;">
                                     <span style="color: var(--text-muted);">🔒 Приватный вклад</span>
-                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
+                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${esc(c.comment)}»</div>` : ''}
                                 </div>
                             </div>
                             <span style="font-weight: 700; color: var(--text-secondary);">${c.amount.toLocaleString()} ₽</span>
@@ -1332,8 +1390,8 @@
                             <div style="display:flex; align-items:flex-start; gap:12px;">
                                 ${avatarEl.outerHTML}
                                 <div style="flex:1;">
-                                    <span><strong>${c.name}</strong></span>
-                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${c.comment}»</div>` : ''}
+                                    <span><strong>${esc(c.name)}</strong></span>
+                                    ${c.comment ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top:2px;">«${esc(c.comment)}»</div>` : ''}
                                 </div>
                             </div>
                             <span style="font-weight: 700; color: var(--accent-green);">+${c.amount.toLocaleString()} ₽</span>
@@ -1344,29 +1402,780 @@
             }
         }
 
+        // ===== Canvas jar: liquid physics (waves, sloshing, bubbles) =====
+        const jarCanvas = document.getElementById('jarCanvas');
+        const jarCtx = jarCanvas.getContext('2d');
+        const JW = 180, JH = 300;
+        (function setupJarCanvas() {
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            jarCanvas.width = JW * dpr;
+            jarCanvas.height = JH * dpr;
+            jarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        })();
+
+        const JAR = { cx: 90, left: 25, right: 155, top: 46, bottom: 281 };
+
+        // Spring-based wave surface
+        const WN = 36;
+        const waves = [];
+        for (let i = 0; i < WN; i++) {
+            waves.push({ x: JAR.left + (i / (WN - 1)) * (JAR.right - JAR.left), y: 0, v: 0 });
+        }
+
+        let jarLevel = 0, jarLevelTarget = 0, jarPrevLevel = 0;
+        let jarStops = null;
+        let tilt = 0, tiltTarget = 0;
+        let bubbleList = [];
+        let bubbleTimer = 400, splashTimer = 2500;
+        let jarLastTs = 0, jarAcc = 0;
+
+        function jarInnerPath(c) {
+            c.beginPath();
+            c.moveTo(59, 46);
+            c.bezierCurveTo(57, 64, 25, 70, 25, 92);
+            c.lineTo(25, 260);
+            c.quadraticCurveTo(25, 281, 46, 281);
+            c.lineTo(134, 281);
+            c.quadraticCurveTo(155, 281, 155, 260);
+            c.lineTo(155, 92);
+            c.bezierCurveTo(155, 70, 123, 64, 121, 46);
+            c.closePath();
+        }
+
+        function jarOuterPath(c) {
+            c.beginPath();
+            c.moveTo(54, 44);
+            c.bezierCurveTo(52, 62, 20, 68, 20, 92);
+            c.lineTo(20, 262);
+            c.quadraticCurveTo(20, 286, 44, 286);
+            c.lineTo(136, 286);
+            c.quadraticCurveTo(160, 286, 160, 262);
+            c.lineTo(160, 92);
+            c.bezierCurveTo(160, 68, 128, 62, 126, 44);
+            c.closePath();
+        }
+
+        function rr(c, x, y, w, h, r) {
+            c.beginPath();
+            c.moveTo(x + r, y);
+            c.arcTo(x + w, y, x + w, y + h, r);
+            c.arcTo(x + w, y + h, x, y + h, r);
+            c.arcTo(x, y + h, x, y, r);
+            c.arcTo(x, y, x + w, y, r);
+            c.closePath();
+        }
+
+        function jarSplash(idx, power) {
+            if (idx < 1 || idx > WN - 2) idx = 1 + Math.floor(Math.random() * (WN - 2));
+            waves[idx].v += power;
+        }
+
+        function spawnBubbles(n, deep) {
+            for (let i = 0; i < n; i++) {
+                if (bubbleList.length > 42) return;
+                const depth = deep ? Math.random() : Math.random() * 0.5;
+                bubbleList.push({
+                    x: JAR.left + 8 + Math.random() * (JAR.right - JAR.left - 16),
+                    y: JAR.bottom - 6 - depth * 200,
+                    r: 1.5 + Math.random() * (deep ? 4 : 3),
+                    vy: 0.3 + Math.random() * 0.5,
+                    ph: Math.random() * Math.PI * 2,
+                    fq: 0.04 + Math.random() * 0.05,
+                    amp: 1 + Math.random() * 2.5
+                });
+            }
+        }
+
+        function resetJarPour() {
+            jarLevel = 0;
+            jarPrevLevel = 0;
+            bubbleList = [];
+            waves.forEach(p => { p.y = 0; p.v = 0; });
+        }
+
+        function updateJarLiquid(contributors, percent) {
+            if (!contributors || contributors.length === 0) {
+                jarStops = null;
+                jarLevelTarget = 0;
+                return;
+            }
+            const total = contributors.reduce((a, x) => a + x.amount, 0);
+            let stops = [];
+            let acc = 0;
+            // the earliest contribution settles at the bottom, like a real pour
+            contributors.slice().reverse().forEach(c => {
+                const share = c.amount / Math.max(1, total);
+                const color = c.color || '#00FF66';
+                stops.push([color, acc * 100, (acc + share) * 100]);
+                acc += share;
+            });
+            jarStops = stops;
+            jarLevelTarget = Math.max(4, percent);
+        }
+
+        function surfBaseY() {
+            return JAR.bottom - (JAR.bottom - JAR.top) * jarLevel / 100;
+        }
+
+        function jarStep() {
+            jarPrevLevel = jarLevel;
+            jarLevel += (jarLevelTarget - jarLevel) * 0.055;
+            const dL = jarLevel - jarPrevLevel;
+
+            tilt += (tiltTarget - tilt) * 0.04;
+
+            const t = performance.now() / 1000;
+            // gentle idle rocking plus tilt from the phone, as px at the jar edge
+            const edgeAmp = tilt + Math.sin(t * 1.05) * 3.0;
+
+            // springs pull each point toward its baseline; neighbours share energy
+            for (const p of waves) {
+                const base = edgeAmp * (p.x - JAR.cx) / 65;
+                p.v += 0.02 * (base - p.y);
+                p.v *= 0.975;
+                p.y += p.v;
+            }
+            for (let pass = 0; pass < 3; pass++) {
+                const ld = [], rd = [];
+                for (let i = 0; i < WN; i++) {
+                    ld[i] = i > 0 ? 0.12 * (waves[i].y - waves[i - 1].y) : 0;
+                    rd[i] = i < WN - 1 ? 0.12 * (waves[i].y - waves[i + 1].y) : 0;
+                }
+                for (let i = 0; i < WN; i++) {
+                    if (i > 0) waves[i - 1].v += ld[i];
+                    if (i < WN - 1) waves[i + 1].v += rd[i];
+                }
+            }
+
+            // ambient sloshing so the jar is never perfectly still
+            splashTimer -= 16.6;
+            if (splashTimer <= 0) {
+                splashTimer = 3500 + Math.random() * 4000;
+                jarSplash(0, (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 2.0));
+                spawnBubbles(2 + Math.floor(Math.random() * 3), false);
+            }
+
+            // bubbles rise while the level is filling
+            if (dL > 0.05) spawnBubbles(Math.min(6, Math.ceil(dL * 30)), true);
+
+            bubbleTimer -= 16.6;
+            if (bubbleTimer <= 0) {
+                bubbleTimer = 500 + Math.random() * 900;
+                if (jarLevel > 3) spawnBubbles(1, false);
+            }
+
+            for (let i = bubbleList.length - 1; i >= 0; i--) {
+                const b = bubbleList[i];
+                b.vy += 0.004;
+                b.y -= b.vy;
+                b.ph += b.fq * 16.6;
+                b.x += Math.sin(b.ph) * b.amp * 0.12;
+                b.x = Math.max(JAR.left + 6, Math.min(JAR.right - 6, b.x));
+                const idx = Math.max(0, Math.min(WN - 1, Math.round((b.x - JAR.left) / (JAR.right - JAR.left) * (WN - 1))));
+                if (b.y <= surfBaseY() + waves[idx].y + b.r) {
+                    waves[idx].v += 0.22 + b.r * 0.08; // pop makes a ripple
+                    bubbleList.splice(i, 1);
+                }
+            }
+        }
+
+        function jarDraw() {
+            const c = jarCtx;
+            c.clearRect(0, 0, JW, JH);
+            const surfY = surfBaseY();
+
+            // back glass
+            jarInnerPath(c);
+            const bg = c.createLinearGradient(0, 40, 0, JH);
+            bg.addColorStop(0, 'rgba(255,255,255,0.10)');
+            bg.addColorStop(1, 'rgba(255,255,255,0.03)');
+            c.fillStyle = bg;
+            c.fill();
+
+            // liquid, clipped to the glass
+            c.save();
+            jarInnerPath(c);
+            c.clip();
+
+            if (jarStops && jarLevel > 0.5) {
+                c.beginPath();
+                c.moveTo(JAR.left, surfY + waves[0].y);
+                for (let i = 1; i < WN; i++) c.lineTo(waves[i].x, surfY + waves[i].y);
+                c.lineTo(JAR.right, JAR.bottom + 20);
+                c.lineTo(JAR.left, JAR.bottom + 20);
+                c.closePath();
+
+                const g = c.createLinearGradient(0, surfY - 6, 0, JAR.bottom);
+                jarStops.forEach(([col, s, e]) => {
+                    g.addColorStop(Math.min(1, s / 100), col);
+                    g.addColorStop(Math.min(1, e / 100 - 0.001), col);
+                });
+                c.fillStyle = g;
+                c.fill();
+
+                // depth: lighter at the surface, darker at the bottom
+                const dg = c.createLinearGradient(0, surfY, 0, JAR.bottom);
+                dg.addColorStop(0, 'rgba(255,255,255,0.12)');
+                dg.addColorStop(0.25, 'rgba(0,0,0,0)');
+                dg.addColorStop(1, 'rgba(0,0,0,0.45)');
+                c.fillStyle = dg;
+                c.fill();
+
+                // meniscus highlight
+                c.beginPath();
+                c.moveTo(JAR.left, surfY + waves[0].y);
+                for (let i = 1; i < WN; i++) c.lineTo(waves[i].x, surfY + waves[i].y);
+                c.strokeStyle = 'rgba(255,255,255,0.12)';
+                c.lineWidth = 5;
+                c.stroke();
+                c.strokeStyle = 'rgba(255,255,255,0.55)';
+                c.lineWidth = 1.6;
+                c.stroke();
+
+                // bubbles
+                for (const b of bubbleList) {
+                    const bgd = c.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.1, b.x, b.y, b.r);
+                    bgd.addColorStop(0, 'rgba(255,255,255,0.85)');
+                    bgd.addColorStop(0.6, 'rgba(255,255,255,0.25)');
+                    bgd.addColorStop(1, 'rgba(255,255,255,0.05)');
+                    c.fillStyle = bgd;
+                    c.beginPath();
+                    c.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    c.fill();
+                    c.strokeStyle = 'rgba(255,255,255,0.35)';
+                    c.lineWidth = 0.6;
+                    c.stroke();
+                }
+            }
+
+            // inner shadow of the glass walls
+            c.shadowColor = 'rgba(0,0,0,0.75)';
+            c.shadowBlur = 10;
+            jarInnerPath(c);
+            c.strokeStyle = 'rgba(0,0,0,0.4)';
+            c.lineWidth = 3;
+            c.stroke();
+            c.shadowBlur = 0;
+
+            // glass shine streaks
+            const lg = c.createLinearGradient(28, 0, 44, 0);
+            lg.addColorStop(0, 'rgba(255,255,255,0.16)');
+            lg.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = lg;
+            rr(c, 28, 95, 12, 160, 6);
+            c.fill();
+            const rg = c.createLinearGradient(148, 0, 138, 0);
+            rg.addColorStop(0, 'rgba(255,255,255,0.10)');
+            rg.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = rg;
+            rr(c, 138, 100, 8, 130, 4);
+            c.fill();
+
+            // thick glass bottom
+            c.strokeStyle = 'rgba(255,255,255,0.07)';
+            c.lineWidth = 8;
+            c.beginPath();
+            c.moveTo(30, 276);
+            c.lineTo(150, 276);
+            c.stroke();
+
+            c.restore();
+
+            // glass walls: dark edge under a light one
+            jarOuterPath(c);
+            c.strokeStyle = 'rgba(0,0,0,0.55)';
+            c.lineWidth = 5;
+            c.stroke();
+            jarOuterPath(c);
+            c.strokeStyle = 'rgba(255,255,255,0.30)';
+            c.lineWidth = 2;
+            c.stroke();
+
+            // neck shadow under the lid
+            rr(c, 50, 40, 80, 9, 4);
+            c.fillStyle = 'rgba(0,0,0,0.5)';
+            c.fill();
+
+            // metal lid with knurling
+            const lgd = c.createLinearGradient(47, 0, 133, 0);
+            lgd.addColorStop(0, '#3d3d3f');
+            lgd.addColorStop(0.25, '#8a8a8e');
+            lgd.addColorStop(0.5, '#4a4a4e');
+            lgd.addColorStop(0.75, '#737377');
+            lgd.addColorStop(1, '#333337');
+            rr(c, 47, 10, 86, 34, 7);
+            c.fillStyle = lgd;
+            c.fill();
+            c.strokeStyle = 'rgba(0,0,0,0.6)';
+            c.lineWidth = 1.5;
+            c.stroke();
+            for (let x = 52; x <= 128; x += 5) {
+                c.beginPath();
+                c.moveTo(x, 13); c.lineTo(x, 41);
+                c.strokeStyle = 'rgba(255,255,255,0.10)';
+                c.lineWidth = 1;
+                c.stroke();
+                c.beginPath();
+                c.moveTo(x + 1.4, 13); c.lineTo(x + 1.4, 41);
+                c.strokeStyle = 'rgba(0,0,0,0.25)';
+                c.stroke();
+            }
+            c.beginPath();
+            c.moveTo(52, 13.5); c.lineTo(128, 13.5);
+            c.strokeStyle = 'rgba(255,255,255,0.35)';
+            c.lineWidth = 1.5;
+            c.stroke();
+        }
+
+        function jarLoop(ts) {
+            requestAnimationFrame(jarLoop);
+            if (!jarLastTs) jarLastTs = ts;
+            const dt = Math.min(50, ts - jarLastTs);
+            jarLastTs = ts;
+            const view = document.getElementById('view-jar-detail');
+            if (!view || !view.classList.contains('active')) return;
+            jarAcc += dt;
+            let steps = 0;
+            while (jarAcc >= 16.6 && steps < 4) { jarStep(); jarAcc -= 16.6; steps++; }
+            jarDraw();
+        }
+        requestAnimationFrame(jarLoop);
+
+        // tilt from the phone makes the liquid slosh to one side
+        window.addEventListener('deviceorientation', function (e) {
+            if (e.gamma != null) tiltTarget = Math.max(-14, Math.min(14, e.gamma * 0.4));
+        });
+
+        // tap the jar to splash it
+        jarCanvas.addEventListener('pointerdown', function (ev) {
+            const r = jarCanvas.getBoundingClientRect();
+            const x = (ev.clientX - r.left) / r.width * JW;
+            const idx = Math.round((x - JAR.left) / (JAR.right - JAR.left) * (WN - 1));
+            jarSplash(idx, (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 2.2));
+            spawnBubbles(4 + Math.floor(Math.random() * 4), true);
+        });
+
         // Friends Activity & Blacklist
+// ===== Друзья, банки друзей и переводы =====
+        function normalizeUsername(v) {
+            return String(v || '').trim().replace(/^@+/, '');
+        }
+
+        function handleAddFriendSubmit(event) {
+            event.preventDefault();
+            const raw = normalizeUsername(document.getElementById('friendUsernameInput').value);
+            const name = document.getElementById('friendNameInput').value.trim();
+            if (!/^[a-zA-Z0-9_]{4,32}$/.test(raw)) {
+                alertMsg('Неверный @username: 4-32 символа, латиница, цифры и _');
+                return;
+            }
+            if (friends.some(f => f.username.toLowerCase() === raw.toLowerCase())) {
+                alertMsg('Этот друг уже добавлен');
+                return;
+            }
+            friends.push({ username: raw, name: name || raw, color: nextFriendColor(), addedAt: Date.now() });
+            saveToStorage();
+            render();
+            closeModal('addFriendModal');
+            document.getElementById('addFriendForm').reset();
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        }
+
+        function removeFriend(username) {
+            friends = friends.filter(f => f.username.toLowerCase() !== username.toLowerCase());
+            saveToStorage();
+            render();
+        }
+
+        function renderFriends() {
+            const container = document.getElementById('friendsList');
+            if (!container) return;
+            if (friends.length === 0) {
+                container.innerHTML = '<div class="wish-card" style="padding: 14px; margin-bottom: 8px;"><p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">Друзей пока нет. Добавь друга по @username: его вклады в твои банки и его банки появятся здесь.</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            friends.forEach(f => {
+                const jars = friendJars.filter(j => (j.ownerUsername || '').toLowerCase() === f.username.toLowerCase());
+                const row = document.createElement('div');
+                row.className = 'friend-row';
+                row.innerHTML = `
+                    <div class="friend-avatar" style="background: ${f.color};">${esc((f.name || f.username).charAt(0).toUpperCase())}</div>
+                    <div class="friend-main">
+                        <div class="friend-name">${esc(f.name)}</div>
+                        <div class="friend-sub">@${esc(f.username)} · ${jars.length ? 'банок: ' + jars.length : 'банок пока нет'}</div>
+                    </div>
+                    <button class="friend-send-btn" onclick="openSendMoneyModal('${esc(f.username)}')">Отправить 💸</button>
+                    <button class="friend-remove-btn" title="Удалить друга" onclick="removeFriend('${esc(f.username)}')">×</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderFriendJars() {
+            const container = document.getElementById('friendJarsContainer');
+            if (!container) return;
+            if (friendJars.length === 0) {
+                container.innerHTML = '<div class="wish-card" style="padding: 14px; margin-bottom: 8px;"><p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">Здесь появятся банки твоих друзей. Попроси друга открыть свою банку и прислать тебе ссылку из блока «Ссылка для друзей» — банка добавится автоматически.</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            friendJars.forEach(j => {
+                const sum = j.contributors.reduce((a, c) => a + c.amount, 0);
+                const percent = j.target > 0 ? Math.min(100, Math.round(sum / j.target * 100)) : 0;
+                const card = document.createElement('div');
+                card.className = 'wish-card';
+                card.innerHTML = `
+                    <div class="wish-top">
+                        <div class="wish-info">
+                            <span class="wish-category">Банка ${esc(j.ownerName || 'друга')}</span>
+                            <h3>${esc(j.title)}</h3>
+                        </div>
+                        <div class="wish-price-block">
+                            <div class="wish-price">${j.target.toLocaleString()} ₽</div>
+                        </div>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-info">
+                            <span>Собрано: <strong>${sum.toLocaleString()} ₽</strong></span>
+                            <span>${percent}%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${percent}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="contributors-preview">
+                        <span>Твой вклад: <strong>${sum.toLocaleString()} ₽</strong></span>
+                        <span style="color: var(--accent-green);">@${esc(j.ownerUsername || '')}</span>
+                    </div>
+
+                    <div class="wish-actions">
+                        <button class="btn-contribute" onclick="openContributeModal(${j.id}, 'friendJar')">Внести вклад ⚡️</button>
+                        <button class='btn-outline' style='margin-top:8px; font-size:11px; padding:6px 10px;' onclick="resendConfirmationLink(${j.id})">🔗 Подтверждение вклада</button>
+                        <button class="btn-outline" style="padding: 8px 12px; font-size: 12px;" onclick="openFriendChat('${esc(j.ownerUsername || '')}')">Чат 💬</button>
+                        <button class="btn-delete" onclick="removeFriendJar(${j.id}, event)">Удалить</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function removeFriendJar(jarId, event) {
+            if (event) event.stopPropagation();
+            if (!confirm('Удалить банку друга из твоего списка? Сами деньги и вклады останутся у друга.')) return;
+            friendJars = friendJars.filter(j => j.id !== jarId);
+            saveToStorage();
+            render();
+        }
+
+        function matchFriend(c) {
+            if (!c) return null;
+            if (c.username) {
+                const byUsername = friends.find(x => x.username.toLowerCase() === String(c.username).toLowerCase());
+                if (byUsername) return byUsername;
+            }
+            const n = String(c.name || '').toLowerCase().replace(/^@/, '');
+            return friends.find(x => x.username.toLowerCase() === n || x.name.toLowerCase() === n) || null;
+        }
+
         function renderFriendsActivity() {
             const container = document.getElementById('friendsActivityContainer');
-            container.innerHTML = `
-                <div class="wish-card" style="margin-bottom: 10px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Максим поддержал банку</h4>
-                            <p style="font-size: 12px; color: var(--text-secondary);">Цель: Игровая консоль PS5</p>
-                        </div>
-                        <div style="font-weight: 800; color: var(--accent-green);">+5 000 ₽</div>
-                    </div>
-                </div>
-                <div class="wish-card" style="margin-bottom: 10px; padding: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Приватный участник</h4>
-                            <p style="font-size: 12px; color: var(--text-secondary);">Цель: AirPods Pro</p>
-                        </div>
-                        <div style="font-weight: 800; color: var(--text-secondary);">🔒 Скрыто</div>
-                    </div>
-                </div>
-            `;
+            if (!container) return;
+            const items = [];
+            wishes.forEach(w => {
+                w.contributors.forEach(c => {
+                    const f = matchFriend(c);
+                    if (!f) return;
+                    items.push({
+                        ts: c.ts || 0,
+                        html: `<div class="wish-card" style="margin-bottom: 8px; padding: 12px 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">${esc(f.name)} поддержал банку «${esc(w.title)}»</h4>
+                                    <p style="font-size: 12px; color: var(--text-secondary);">@${esc(f.username)}${c.ts ? ' · ' + new Date(c.ts).toLocaleDateString('ru-RU') : ''}</p>
+                                </div>
+                                <div style="font-weight: 800; color: var(--accent-green);">+${c.amount.toLocaleString()} ₽</div>
+                            </div>
+                        </div>`
+                    });
+                });
+            });
+            friendJars.forEach(j => {
+                j.contributors.forEach(c => {
+                    items.push({
+                        ts: c.ts || 0,
+                        html: `<div class="wish-card" style="margin-bottom: 8px; padding: 12px 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 2px;">Вы отправили в банку «${esc(j.title)}»</h4>
+                                    <p style="font-size: 12px; color: var(--text-secondary);">Друг: @${esc(j.ownerUsername || '')}${c.ts ? ' · ' + new Date(c.ts).toLocaleDateString('ru-RU') : ''}</p>
+                                </div>
+                                <div style="font-weight: 800; color: var(--accent-green);">${c.amount.toLocaleString()} ₽</div>
+                            </div>
+                        </div>`
+                    });
+                });
+            });
+            if (items.length === 0) {
+                container.innerHTML = '<div class="wish-card" style="padding: 14px; margin-bottom: 8px;"><p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">Пока нет движений. Вклады друзей в твои банки и твои переводы в их банки появятся здесь.</p></div>';
+                return;
+            }
+            items.sort((a, b) => b.ts - a.ts);
+            container.innerHTML = items.map(i => i.html).join('');
+        }
+
+        // ===== Отправка денег в банку друга =====
+        let activeSendFriendUsername = null;
+
+        function openSendMoneyModal(username) {
+            const f = friends.find(x => x.username.toLowerCase() === username.toLowerCase());
+            if (!f) return;
+            const jars = friendJars.filter(j => (j.ownerUsername || '').toLowerCase() === username.toLowerCase());
+            if (jars.length === 0) {
+                alertMsg('У @' + f.username + ' пока нет банки в твоём приложении. Попроси друга прислать ссылку на его банку — она появится в разделе «Банки друзей».');
+                return;
+            }
+            activeSendFriendUsername = f.username;
+            document.getElementById('sendMoneyFriendLabel').innerText = 'Кому: ' + f.name + ' (@' + f.username + ')';
+            const sel = document.getElementById('sendJarSelect');
+            sel.innerHTML = jars.map(j => '<option value="' + j.id + '">' + esc(j.title) + ' — ' + j.target.toLocaleString() + ' ₽</option>').join('');
+            document.getElementById('sendAmountInput').value = '';
+            document.getElementById('sendCommentInput').value = '';
+            openModal('sendMoneyModal');
+        }
+
+        function handleSendMoneySubmit(event) {
+            event.preventDefault();
+            const jarId = parseInt(document.getElementById('sendJarSelect').value, 10);
+            const amount = parseFloat(document.getElementById('sendAmountInput').value);
+            const comment = document.getElementById('sendCommentInput').value.trim();
+            const jar = friendJars.find(j => j.id === jarId);
+            if (!jar) return;
+            if (!isFinite(amount) || amount < 10) {
+                alertMsg('Минимальная сумма перевода — 10 ₽');
+                return;
+            }
+            openDemoPayment({ kind: 'send', jar: jar, title: 'Банка «' + jar.title + '»', amount: amount, comment: comment });
+        }
+
+        function openFriendChat(username) {
+            if (!username) {
+                alertMsg('У банки не указан @username автора');
+                return;
+            }
+            const url = 'https://t.me/' + username;
+            if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+            else window.open(url, '_blank');
+        }
+
+        // ===== Демо-оплата и подтверждение вкладов ссылками =====
+        let pendingPayment = null;
+        let incomingContribution = null;
+
+        function openDemoPayment(p) {
+            pendingPayment = p;
+            document.getElementById('demoPayTitle').innerText = p.title;
+            document.getElementById('demoPayAmount').innerText = p.amount.toLocaleString('ru-RU') + ' \u20BD';
+            document.getElementById('demoPayFrom').innerText = currentUser.name + (currentUser.username ? ' (@' + currentUser.username + ')' : '');
+            const btn = document.getElementById('demoPayButton');
+            btn.disabled = false;
+            btn.innerText = 'Оплатить \u26A1';
+            document.getElementById('demoPayStatus').innerText = 'Оплата имитируется (демо-режим): деньги не списываются.';
+            openModal('demoPaymentModal');
+        }
+
+        function executeDemoPayment() {
+            if (!pendingPayment) return;
+            const btn = document.getElementById('demoPayButton');
+            btn.disabled = true;
+            btn.innerText = 'Обработка\u2026';
+            document.getElementById('demoPayStatus').innerText = 'Проводим платёж\u2026';
+            setTimeout(completeDemoPayment, 1200);
+        }
+
+        function completeDemoPayment() {
+            const p = pendingPayment;
+            pendingPayment = null;
+            if (!p) return;
+            closeModal('demoPaymentModal');
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            alertMsg('Демо-оплата прошла: ' + p.amount.toLocaleString('ru-RU') + ' \u20BD');
+
+            if (p.kind === 'send') {
+                p.jar.contributors.push({
+                    name: currentUser.name,
+                    username: currentUser.username || null,
+                    amount: p.amount,
+                    comment: p.comment,
+                    secret: false,
+                    color: currentUser.color,
+                    photoUrl: currentUser.photoUrl,
+                    ts: Date.now()
+                });
+                saveToStorage();
+                render();
+                closeModal('sendMoneyModal');
+                openConfirmationLinkModal(
+                    makeContributionLink(p.jar.id, p.jar.title, p.jar.contributors[p.jar.contributors.length - 1]),
+                    'Вклад записан в твоей копии банки «' + p.jar.title + '». Отправь подтверждение владельцу — он откроет ссылку, и вклад появится у него в банке.',
+                    p.jar.ownerUsername
+                );
+            } else {
+                p.wish.contributors.push({
+                    name: p.name,
+                    username: currentUser.username || null,
+                    amount: p.amount,
+                    comment: p.comment,
+                    secret: p.secret,
+                    color: p.color,
+                    photoUrl: currentUser.photoUrl,
+                    ts: Date.now()
+                });
+                saveToStorage();
+                render();
+                closeModal('contributeModal');
+                openConfirmationLinkModal(
+                    makeContributionLink(p.wish.id, p.wish.title, p.wish.contributors[p.wish.contributors.length - 1]),
+                    'Вклад записан. Отправь подтверждение владельцу банки «' + p.wish.title + '» — вклад появится у него.',
+                    p.wish.ownerUsername
+                );
+            }
+        }
+
+        function makeContributionLink(jarId, jarTitle, c) {
+            const payload = b64urlEncode(JSON.stringify({
+                j: jarId,
+                T: jarTitle,
+                a: Math.round(c.amount),
+                n: c.name,
+                u: c.username || null,
+                m: c.comment || '',
+                t: c.ts
+            }));
+            return 'https://t.me/bankaGameplan_bot?startapp=C1_' + payload;
+        }
+
+        function openConfirmationLinkModal(link, text, ownerUsername) {
+            document.getElementById('confLinkText').innerText = text;
+            document.getElementById('confLinkInput').value = link;
+            const btn = document.getElementById('confLinkChatButton');
+            if (ownerUsername) {
+                btn.style.display = 'block';
+                btn.innerText = 'Скопировать и открыть чат @' + ownerUsername;
+                btn.onclick = function () { openFriendChat(ownerUsername); };
+            } else {
+                btn.style.display = 'none';
+            }
+            openModal('confirmationLinkModal');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).catch(function () {});
+            }
+        }
+
+        function copyConfirmationLink() {
+            const input = document.getElementById('confLinkInput');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value).then(function () { alertMsg('Ссылка скопирована'); }).catch(function () { input.select(); });
+            } else {
+                input.select();
+            }
+        }
+
+        function resendConfirmationLink(jarId) {
+            const jar = friendJars.find(j => j.id === jarId);
+            if (!jar) return;
+            const mine = jar.contributors.filter(c => c.username && currentUser.username && c.username.toLowerCase() === currentUser.username.toLowerCase());
+            const c = mine[mine.length - 1] || jar.contributors[jar.contributors.length - 1];
+            if (!c) {
+                alertMsg('В этой банке пока нет вкладов для подтверждения');
+                return;
+            }
+            openConfirmationLinkModal(
+                makeContributionLink(jar.id, jar.title, c),
+                'Ссылка-подтверждение последнего вклада в банку «' + jar.title + '» (' + c.amount.toLocaleString('ru-RU') + ' \u20BD).',
+                jar.ownerUsername
+            );
+        }
+
+        // Входящий вклад по ссылке C1_: владелец подтверждает и добавляет
+        function handleContributionParam(sp) {
+            try {
+                const data = JSON.parse(b64urlDecode(sp.slice(3)));
+                if (!data || !data.j || !(Number(data.a) > 0)) throw new Error('bad payload');
+                const isOwn = wishes.some(w => w.id === data.j);
+                const jar = isOwn ? wishes.find(w => w.id === data.j) : friendJars.find(j => j.id === data.j);
+                if (!jar) {
+                    alertMsg('Банка для этого вклада не найдена');
+                    return;
+                }
+                incomingContribution = { data: data, isOwn: isOwn };
+                document.getElementById('incConfJar').innerText = jar.title;
+                document.getElementById('incConfFrom').innerText = String(data.n || 'Друг') + (data.u ? ' (@' + data.u + ')' : '');
+                document.getElementById('incConfAmount').innerText = Number(data.a).toLocaleString('ru-RU') + ' \u20BD';
+                document.getElementById('incConfComment').innerText = String(data.m || '') || '\u2014';
+                openModal('confirmContributionModal');
+            } catch (e) {
+                alertMsg('Ссылка-подтверждение повреждена');
+            }
+        }
+
+        function confirmIncomingContribution() {
+            const ic = incomingContribution;
+            incomingContribution = null;
+            if (!ic) return;
+            const d = ic.data;
+            const amount = Math.round(Number(d.a));
+            const person = { name: String(d.n || 'Друг'), username: d.u ? String(d.u) : null };
+
+            if (ic.isOwn) {
+                const wish = wishes.find(w => w.id === d.j);
+                const usedColors = wish.contributors.filter(c => c.color).map(c => c.color);
+                const palette = ['#00FF66', '#FF6B6B', '#4ECDC4', '#F9CA24', '#F09326', '#E76F51', '#9B59B6'];
+                const color = palette.find(p => !usedColors.includes(p)) || '#FF6B6B';
+                wish.contributors.push({
+                    name: person.name,
+                    username: person.username,
+                    amount: amount,
+                    comment: String(d.m || ''),
+                    secret: false,
+                    color: color,
+                    photoUrl: null,
+                    ts: Number(d.t) || Date.now()
+                });
+                if (person.username && !friends.some(f => f.username.toLowerCase() === person.username.toLowerCase())) {
+                    friends.push({ username: person.username, name: person.name, color: color, addedAt: Date.now() });
+                }
+            } else {
+                const jar = friendJars.find(j => j.id === d.j);
+                if (jar) {
+                    jar.contributors.push({
+                        name: person.name,
+                        username: person.username,
+                        amount: amount,
+                        comment: String(d.m || ''),
+                        secret: false,
+                        color: '#FF6B6B',
+                        photoUrl: null,
+                        ts: Number(d.t) || Date.now()
+                    });
+                }
+            }
+            saveToStorage();
+            render();
+            closeModal('confirmContributionModal');
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            alertMsg('Вклад ' + amount.toLocaleString('ru-RU') + ' \u20BD от ' + (person.username ? '@' + person.username : person.name) + ' добавлен!');
+            if (ic.isOwn) {
+                switchView('wishlist', null);
+                openJarDetail(d.j);
+            }
+        }
+
+        function declineIncomingContribution() {
+            incomingContribution = null;
+            closeModal('confirmContributionModal');
         }
 
         function renderBlacklist() {
@@ -1380,7 +2189,7 @@
                 const row = document.createElement('div');
                 row.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 13px;";
                 row.innerHTML = `
-                    <span>🚫 ${item}</span>
+                    <span>🚫 ${esc(item)}</span>
                     <button class="btn-outline" style="padding: 2px 8px; font-size: 11px; color: var(--danger-red); border-color: rgba(255,51,68,0.3);" onclick="removeFromBlacklist(${index})">Разблокировать</button>
                 `;
                 container.appendChild(row);
@@ -1428,16 +2237,43 @@
             document.getElementById(modalId).classList.remove('open');
         }
 
-        function openContributeModal(wishId) {
+        function openContributeModal(wishId, kind = 'wish') {
+            activeContributeKind = kind;
             activeContributeWishId = wishId;
-            const wish = wishes.find(w => w.id === wishId);
-            const feeAmount = (wish.price * wish.feePercent) / 100;
-            document.getElementById('contributeWishTitle').innerText = `Цель: ${wish.title} (${(wish.price + feeAmount).toLocaleString()} ₽)`;
+            const wish = kind === 'friendJar'
+                ? friendJars.find(j => j.id === wishId)
+                : wishes.find(w => w.id === wishId);
+            if (!wish) return;
+
+            let titleText;
+            if (kind === 'friendJar') {
+                titleText = 'Банка друга: ' + wish.title + ' (' + wish.target.toLocaleString() + ' ₽)';
+            } else {
+                const feeAmount = (wish.price * wish.feePercent) / 100;
+                titleText = 'Цель: ' + wish.title + ' (' + (wish.price + feeAmount).toLocaleString() + ' ₽)';
+            }
+            document.getElementById('contributeWishTitle').innerText = titleText;
+
+            const friendGroup = document.getElementById('contributeFriendGroup');
+            if (friendGroup) friendGroup.style.display = kind === 'friendJar' ? 'none' : 'block';
+            const sel = document.getElementById('contributeFriendSelect');
+            if (sel) {
+                sel.innerHTML = '<option value="">От меня</option>' + friends.map(f => '<option value="' + esc(f.username) + '">@' + esc(f.username) + '</option>').join('');
+                sel.value = '';
+            }
+
             document.getElementById('contributeNameInput').value = currentUser.name;
             document.getElementById('contributeAmountInput').value = '';
             document.getElementById('contributeCommentInput').value = '';
             document.getElementById('contributeSecretCheckbox').checked = false;
             openModal('contributeModal');
+        }
+
+        function contributeFriendChanged() {
+            const sel = document.getElementById('contributeFriendSelect');
+            const nameInput = document.getElementById('contributeNameInput');
+            const f = friends.find(x => x.username === sel.value);
+            if (f) nameInput.value = f.name;
         }
 
         function openContributeModalFromDetail() {
@@ -1449,8 +2285,11 @@
         function openInviteModal() {
             if (tg && tg.openTelegramLink) {
                 tg.openTelegramLink(`https://t.me/share/url?url=https://t.me/bankaGameplan_bot&text=Привет! Присоединяйся к моим банкам в BankaGameplan, давай копить вместе! ⚡️`);
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText('https://t.me/bankaGameplan_bot')
+                    .then(() => alertMsg('Ссылка на бота скопирована!'), () => alertMsg('https://t.me/bankaGameplan_bot'));
             } else {
-                alert('Ссылка для приглашения друзей скопирована!');
+                alertMsg('https://t.me/bankaGameplan_bot');
             }
         }
 
@@ -1459,7 +2298,12 @@
             if (input) {
                 input.select();
                 input.setSelectionRange(0, 99999); // For mobile
-                navigator.clipboard.writeText(input.value);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(input.value).catch(() => {});
+                } else {
+                    input.select();
+                    document.execCommand('copy');
+                }
                 if (tg && tg.HapticFeedback) {
                     tg.HapticFeedback.notificationOccurred('success');
                 }
@@ -1478,13 +2322,34 @@
             }
         }
 
-        // Generate and manage share link
+        // ===== Ссылки-приглашения в банку (payload внутри startapp) =====
+        function b64urlEncode(str) {
+            return btoa(unescape(encodeURIComponent(str)))
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function b64urlDecode(s) {
+            s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+            while (s.length % 4) s += '=';
+            return decodeURIComponent(escape(atob(s)));
+        }
+
+        function jarPayload(wish) {
+            return b64urlEncode(JSON.stringify({
+                i: wish.id,
+                t: wish.title,
+                c: wish.category,
+                g: Math.round(wish.price),
+                f: wish.feePercent || 0,
+                o: currentUser.name,
+                u: currentUser.username || null
+            }));
+        }
+
         function generateShareLink(wishId) {
             const wish = wishes.find(w => w.id === wishId);
             if (!wish) return '';
-            const encodedTitle = encodeURIComponent(wish.title);
-            const encodedCategory = encodeURIComponent(wish.category);
-            return `https://t.me/bankaGameplan_bot?start=contribute&wish=${wishId}&amount=` + Math.floor(Math.random() * 10000);
+            return 'https://t.me/bankaGameplan_bot?startapp=J1_' + jarPayload(wish);
         }
 
         function updateShareLink(wishId) {
@@ -1492,6 +2357,67 @@
             const input = document.getElementById('shareLinkInput');
             if (input && link) {
                 input.value = link;
+            }
+        }
+
+        // Открытие приложения по ссылке друга: импорт банки + вклад
+        function handleStartParam() {
+            let sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || null;
+            if (!sp) {
+                try {
+                    const q = new URLSearchParams(window.location.search);
+                    sp = q.get('startapp') || q.get('tgWebAppStartParam');
+                } catch (e) {}
+            }
+            if (!sp) return;
+            if (sp.startsWith('C1_')) { handleContributionParam(sp); return; }
+            if (!sp.startsWith('J1_')) return;
+            try {
+                const data = JSON.parse(b64urlDecode(sp.slice(3)));
+                if (!data || !data.i || !data.t) throw new Error('bad payload');
+                const target = Math.round(Number(data.g) * (1 + Number(data.f || 0) / 100));
+                const ownerUsername = data.u ? String(data.u) : null;
+
+                const own = wishes.find(w => w.id === data.i);
+                if (own) {
+                    switchView('wishlist', document.getElementById('navWishlist'));
+                    openJarDetail(own.id);
+                    return;
+                }
+
+                let jar = friendJars.find(j => j.id === data.i);
+                if (!jar) {
+                    friendJars.push({
+                        id: data.i,
+                        title: String(data.t),
+                        category: String(data.c || 'Друзья'),
+                        target: target || 0,
+                        ownerName: String(data.o || 'Друг'),
+                        ownerUsername,
+                        contributors: [],
+                        addedAt: Date.now()
+                    });
+                } else {
+                    jar.title = String(data.t);
+                    jar.target = target || jar.target;
+                }
+
+                if (ownerUsername && !friends.some(f => f.username.toLowerCase() === ownerUsername.toLowerCase())) {
+                    friends.push({
+                        username: ownerUsername,
+                        name: String(data.o || ownerUsername),
+                        color: nextFriendColor(),
+                        addedAt: Date.now()
+                    });
+                }
+
+                saveToStorage();
+                render();
+                switchView('friends', document.getElementById('navFriends'));
+                openContributeModal(data.i, 'friendJar');
+                alertMsg('Банка «' + data.t + '» от ' + (data.u ? '@' + data.u : 'друга') + ' добавлена!');
+            } catch (e) {
+                alertMsg('Ссылка повреждена или устарела');
             }
         }
 
@@ -1529,25 +2455,37 @@
             const name = document.getElementById('contributeNameInput').value.trim();
             const comment = document.getElementById('contributeCommentInput').value.trim();
             const secret = document.getElementById('contributeSecretCheckbox').checked;
+            const friendSel = document.getElementById('contributeFriendSelect');
+            const friendUsername = friendSel ? friendSel.value : '';
+            const friend = (activeContributeKind === 'wish' && friendUsername)
+                ? friends.find(f => f.username === friendUsername)
+                : null;
+
+            if (!isFinite(amount) || amount <= 0) {
+                alertMsg('Введите сумму вклада');
+                return;
+            }
+            if (!name) {
+                alertMsg('Введите имя');
+                return;
+            }
 
             // Check if user in blacklist (exact match on trimmed name/username)
             if (blacklist.some(b => name.toLowerCase() === b.trim().toLowerCase())) {
-                const msg = 'Вы находитесь в чёрном списке этой банки и не можете сделать вклад.';
-                if (tg && tg.showAlert) tg.showAlert(msg);
-                else alert(msg);
+                alertMsg('Вы находитесь в чёрном списке этой банки и не можете сделать вклад.');
                 return;
             }
 
             // Check minimum deposit amount
             if (amount < 50) {
-                const msg = 'Минимальная сумма вклада — 50 ₽';
-                if (tg && tg.showAlert) tg.showAlert(msg);
-                else alert(msg);
+                alertMsg('Минимальная сумма вклада — 50 ₽');
                 return;
             }
 
             const targetWishId = activeContributeWishId !== null ? activeContributeWishId : activeDetailWishId;
-            const wish = wishes.find(w => w.id === targetWishId);
+            const wish = activeContributeKind === 'friendJar'
+                ? friendJars.find(j => j.id === targetWishId)
+                : wishes.find(w => w.id === targetWishId);
 
             if (wish) {
                 // Determine a unique color for the contributor if conflict arises
@@ -1566,13 +2504,20 @@
                     }
                 }
 
+                if (activeContributeKind === 'friendJar') {
+                    openDemoPayment({ kind: 'friendJarContribute', wish: wish, title: 'Банка «' + wish.title + '»', amount: amount, name: name, comment: comment, secret: secret, color: finalColor });
+                    return;
+                }
+
                 wish.contributors.push({
                     name,
+                    username: friend ? friend.username : (currentUser.username || null),
                     amount,
                     comment,
                     secret,
                     color: finalColor,
-                    photoUrl: currentUser.photoUrl
+                    photoUrl: currentUser.photoUrl,
+                    ts: Date.now()
                 });
                 saveToStorage();
                 render();
@@ -1642,7 +2587,7 @@
                         color: #fff;
                     ">
                         <div style="font-size: 16px; font-weight: 800; margin-bottom: 8px;">Удаление банки</div>
-                        <div style="font-size: 14px; font-weight: 600; color: var(--accent-green); margin-bottom: 4px;">"${wish.title}"</div>
+                        <div style="font-size: 14px; font-weight: 600; color: var(--accent-green); margin-bottom: 4px;">"${esc(wish.title)}"</div>
                         <div style="font-size: 12px; color: #999; margin-bottom: 20px;">${subText}</div>
                         <p style="font-size: 13px; margin-bottom: 24px; line-height: 1.5; color: #ccc;">${descriptionText}</p>
                         <div style="display: flex; gap: 12px; justify-content: center;">
@@ -1702,6 +2647,8 @@
             if (confirm('Внимание! Все банки и вклады будут удалены. Продолжить?')) {
                 wishes = [];
                 blacklist = [];
+                friends = [];
+                friendJars = [];
                 saveToStorage();
                 render();
                 switchView('wishlist', document.getElementById('navWishlist'));
@@ -1710,7 +2657,7 @@
         }
 
         function exportData() {
-            const exportObj = { wishes, blacklist };
+            const exportObj = { wishes, blacklist, friends, friendJars };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
             const downloadAnchor = document.createElement('a');
             downloadAnchor.setAttribute("href", dataStr);
@@ -1722,6 +2669,7 @@
 
         // Initial render on load
         render();
+        handleStartParam();
     </script>
 </body>
 </html>
