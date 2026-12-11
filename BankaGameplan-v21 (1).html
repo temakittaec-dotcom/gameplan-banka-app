@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BankaGameplan</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#07070a;
+  --bg-2:#0b0b10;
+  --surface:#101016;
+  --surface-2:#161620;
+  --border:#1f1f2b;
+  --border-hi:#2a2a3a;
+  --accent:#00FF88;
+  --accent-2:#00D9FF;
+  --accent-soft:rgba(0,255,136,.12);
+  --text:#FFFFFF;
+  --text-2:#A0A0B0;
+  --text-3:#60606E;
+  --danger:#FF4466;
+  --warn:#FFB400;
+  --violet:#9B6BFF;
+  --gold:#FFD24A;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --radius:18px;
+  --radius-lg:24px;
+  --shadow:0 10px 40px rgba(0,0,0,.55);
+  --shadow-green:0 8px 32px rgba(0,255,136,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(0,255,136,.08), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(0,217,255,.07), transparent 60%),
+    radial-gradient(800px 500px at 50% 110%, rgba(155,107,255,.06), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:100px;
+  overflow-x:hidden;
+}
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.container{position:relative;z-index:1;padding:16px;max-width:620px;margin:0 auto}
+
+.header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 18px;
+  background:rgba(10,10,15,.72);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  position:sticky;top:0;z-index:100;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.user-info{display:flex;align-items:center;gap:10px}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,#1a1a24,#0d0d13);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:15px;color:var(--accent);
+  border:2px solid transparent;
+  background-clip:padding-box;
+  position:relative;overflow:hidden;
+}
+.avatar::before{
+  content:'';position:absolute;inset:-2px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  z-index:-1;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.brand-title{
+  font-size:17px;font-weight:900;letter-spacing:.5px;
+  background:linear-gradient(135deg,#FFF 0%,var(--accent) 60%,var(--accent-2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.icon-btn{
+  background:linear-gradient(135deg,#1a1a24,#0d0d13);
+  border:1px solid var(--border);color:var(--text);
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:all .25s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 2px 10px rgba(0,0,0,.3);
+}
+.icon-btn:active{transform:scale(.9);border-color:var(--accent);box-shadow:0 0 16px rgba(0,255,136,.3)}
+
+.view{display:none;animation:fadeIn .4s cubic-bezier(.16,1,.3,1) forwards}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.stats-card{
+  background:linear-gradient(135deg,rgba(0,255,136,.06),rgba(0,217,255,.04)),var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:22px;margin-bottom:22px;
+  position:relative;overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.stats-card::before{
+  content:'';position:absolute;top:-80px;right:-80px;width:220px;height:220px;
+  background:radial-gradient(circle,rgba(0,255,136,.22) 0%,transparent 70%);
+  pointer-events:none;
+}
+.stats-card::after{
+  content:'';position:absolute;bottom:-60px;left:-60px;width:180px;height:180px;
+  background:radial-gradient(circle,rgba(0,217,255,.14) 0%,transparent 70%);
+  pointer-events:none;
+}
+.stats-title{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px;font-weight:700}
+.stats-value{
+  font-size:36px;font-weight:900;margin-bottom:18px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-.5px;
+}
+.stats-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text-2);border-top:1px solid rgba(255,255,255,.05);padding-top:14px}
+.stats-row span strong{color:var(--text);font-weight:800}
+
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.section-title{font-size:17px;font-weight:800;letter-spacing:-.3px}
+
+.btn-green{
+  background:linear-gradient(135deg,var(--accent) 0%,#00D97A 100%);
+  color:#001a0d;border:none;padding:15px 20px;border-radius:14px;
+  font-weight:800;font-size:15px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s cubic-bezier(.4,0,.2,1);width:100%;
+  box-shadow:var(--shadow-green);
+  letter-spacing:.2px;
+}
+.btn-green:active{transform:scale(.98);box-shadow:0 2px 12px rgba(0,255,136,.25)}
+.btn-green:disabled{opacity:.5;cursor:wait}
+.btn-outline{
+  background:transparent;color:var(--accent);
+  border:1px solid rgba(0,255,136,.35);
+  padding:9px 15px;border-radius:11px;font-weight:700;font-size:13px;cursor:pointer;
+  transition:all .2s;
+}
+.btn-outline:active{background:var(--accent-soft);transform:scale(.97)}
+
+.wishlist{display:flex;flex-direction:column;gap:14px}
+.wish-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px;position:relative;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+  cursor:pointer;overflow:hidden;
+}
+.wish-card::before{
+  content:'';position:absolute;top:0;left:0;width:3px;height:100%;
+  background:linear-gradient(180deg,var(--accent),var(--accent-2));
+  opacity:0;transition:opacity .3s;
+}
+.wish-card:hover{border-color:rgba(0,255,136,.35);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.wish-card:hover::before{opacity:1}
+.wish-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:10px}
+.wish-info{flex:1;min-width:0}
+.wish-info h3{font-size:16px;font-weight:800;margin-bottom:6px;line-height:1.3}
+.wish-category{
+  font-size:10px;color:var(--accent);
+  background:var(--accent-soft);
+  padding:4px 9px;border-radius:7px;display:inline-block;
+  text-transform:uppercase;letter-spacing:.6px;font-weight:800;margin-bottom:8px;
+  border:1px solid rgba(0,255,136,.2);
+}
+.wish-price-block{text-align:right;flex-shrink:0}
+.wish-price{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.wish-fee{font-size:11px;color:var(--text-3);margin-top:2px}
+.badge-private{
+  display:inline-block;font-size:10px;font-weight:800;
+  background:rgba(155,107,255,.14);color:var(--violet);
+  padding:3px 8px;border-radius:6px;margin-left:6px;
+  border:1px solid rgba(155,107,255,.3);text-transform:uppercase;letter-spacing:.5px;
+}
+.badge-overfill{
+  display:inline-block;font-size:10px;font-weight:800;
+  background:rgba(255,210,74,.14);color:var(--gold);
+  padding:3px 8px;border-radius:6px;margin-left:6px;
+  border:1px solid rgba(255,210,74,.3);text-transform:uppercase;letter-spacing:.5px;
+}
+
+.progress-container{margin:14px 0}
+.progress-info{display:flex;justify-content:space-between;font-size:12px;margin-bottom:7px;color:var(--text-2)}
+.progress-bar-bg{background:#0a0a10;height:9px;border-radius:5px;overflow:hidden;border:1px solid var(--border)}
+.progress-bar-fill{
+  background:linear-gradient(90deg,var(--accent-2),var(--accent));
+  height:100%;border-radius:5px;width:0%;
+  transition:width .7s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 0 12px rgba(0,255,136,.5);
+}
+.progress-bar-fill.over{
+  background:linear-gradient(90deg,var(--gold),#FF9A2B);
+  box-shadow:0 0 12px rgba(255,210,74,.5);
+}
+.contributors-preview{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.04);font-size:12px;color:var(--text-2)}
+.wish-actions{display:flex;gap:8px;margin-top:14px}
+.wish-actions button{flex:1;padding:11px;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;transition:.2s;border:none}
+.btn-contribute{background:linear-gradient(135deg,var(--accent),#00D97A);color:#001a0d;box-shadow:0 2px 10px rgba(0,255,136,.25)}
+.btn-contribute:active{transform:scale(.96)}
+.btn-delete{background:rgba(255,68,102,.08);color:var(--danger);border:1px solid rgba(255,68,102,.3)!important}
+.btn-delete:active{background:rgba(255,68,102,.15);transform:scale(.96)}
+
+.jar-view-container{text-align:center;padding:10px 0}
+.jar-container{position:relative;width:200px;margin:18px auto 8px}
+#jarCanvas{display:block;width:200px;height:320px;touch-action:none;cursor:pointer;filter:drop-shadow(0 18px 28px rgba(0,0,0,.6))}
+.jar-stats-info{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-top:18px;text-align:left}
+.contributor-item-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;gap:10px}
+.contributor-item-row:last-child{border-bottom:none}
+
+.color-customizer{
+  display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0;
+  background:var(--surface);padding:14px;border-radius:14px;border:1px solid var(--border);flex-wrap:wrap;
+}
+.color-customizer input[type="color"]{-webkit-appearance:none;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;background:none}
+.color-customizer input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.color-customizer input[type="color"]::-webkit-color-swatch{border:2px solid var(--accent);border-radius:50%}
+.color-error-msg{width:100%;font-size:11px;color:var(--danger);text-align:center;display:none;margin-top:4px}
+
+.share-block{
+  margin:16px 0;padding:14px;
+  background:linear-gradient(135deg,rgba(0,217,255,.05),rgba(0,255,136,.03)),var(--surface);
+  border-radius:14px;border:1px solid var(--border);text-align:left;
+}
+.share-block .share-label{font-size:11px;color:var(--text-2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.share-block input{width:100%;padding:11px;background:#08080c;border:1px solid var(--border);border-radius:10px;color:#fff;font-size:12px;margin-bottom:10px;font-family:monospace}
+.share-block .share-hint{font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.4}
+.share-private-warn{
+  background:rgba(155,107,255,.08);border:1px solid rgba(155,107,255,.25);
+  color:var(--violet);padding:10px 12px;border-radius:10px;
+  font-size:12px;font-weight:600;text-align:center;
+}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:1000;display:none;align-items:flex-end;justify-content:center;animation:fadeInModal .25s ease}
+.modal-overlay.open{display:flex}
+@keyframes fadeInModal{from{opacity:0}to{opacity:1}}
+.modal-sheet{
+  background:linear-gradient(180deg,#14141c 0%,#0d0d13 100%);
+  border:1px solid var(--border);
+  border-top-left-radius:28px;border-top-right-radius:28px;
+  width:100%;max-width:620px;padding:24px 22px 40px;max-height:92vh;overflow-y:auto;
+  animation:slideUp .4s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 -14px 50px rgba(0,0,0,.85);
+}
+.modal-sheet::before{
+  content:'';display:block;width:40px;height:4px;background:var(--border-hi);border-radius:2px;margin:-10px auto 16px;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-size:19px;font-weight:900;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;letter-spacing:-.3px}
+.close-modal{background:#181822;border:1px solid var(--border-hi);color:var(--text);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.close-modal:active{transform:scale(.9);background:#22222e}
+
+.form-group{margin-bottom:16px;text-align:left}
+.form-label{display:block;font-size:11px;color:var(--text-2);margin-bottom:7px;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.form-input{width:100%;background:#0a0a12;border:1px solid var(--border);border-radius:12px;padding:13px 16px;color:var(--text);font-size:15px;outline:none;transition:all .2s;font-family:var(--font)}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,255,136,.12)}
+textarea.form-input{resize:none;height:80px}
+select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A0A0B0' stroke-width='2.5'><polyline points='6 9 12 15 18 9'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+.form-hint{font-size:12px;color:var(--text-2);margin-top:-6px;margin-bottom:12px;padding:10px 12px;background:#0a0a12;border:1px solid var(--border);border-radius:10px;text-align:left}
+.form-hint strong{color:var(--accent)}
+.form-hint.over{color:var(--danger);border-color:rgba(255,68,102,.4)}
+.form-hint.over strong{color:var(--danger)}
+
+.checkbox-label{display:flex;align-items:center;gap:12px;font-size:14px;cursor:pointer;margin-top:12px;color:var(--text-2);user-select:none;padding:10px 12px;background:#0a0a12;border:1px solid var(--border);border-radius:10px;transition:.2s}
+.checkbox-label:hover{border-color:var(--border-hi)}
+.checkbox-label input{accent-color:var(--accent);width:18px;height:18px;cursor:pointer}
+.checkbox-label.violet{border-color:rgba(155,107,255,.25)}
+.checkbox-label.violet input{accent-color:var(--violet)}
+
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(8,8,12,.92);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  border-top:1px solid rgba(255,255,255,.05);
+  display:flex;justify-content:space-around;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));z-index:99;
+}
+.nav-item{background:none;border:none;color:var(--text-3);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer;flex:1;transition:color .25s;padding:4px}
+.nav-item svg{width:22px;height:22px;fill:currentColor;transition:transform .25s}
+.nav-item.active{color:var(--accent)}
+.nav-item.active svg{transform:scale(1.15);filter:drop-shadow(0 0 8px rgba(0,255,136,.5))}
+
+.friend-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:8px;transition:.2s}
+.friend-row:hover{border-color:var(--border-hi)}
+.friend-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:15px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.friend-main{flex:1;min-width:0}
+.friend-name{font-size:14px;font-weight:800}
+.friend-sub{font-size:12px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-send-btn{background:linear-gradient(135deg,var(--accent),#00D97A);color:#001a0d;border:none;padding:9px 14px;border-radius:11px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(0,255,136,.2)}
+.friend-send-btn:active{transform:scale(.95)}
+.friend-remove-btn{background:none;border:none;color:var(--text-3);font-size:20px;cursor:pointer;padding:4px 6px;line-height:1;flex-shrink:0}
+.friend-remove-btn:hover{color:var(--danger)}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-2)}
+.empty-state svg{width:64px;height:64px;fill:var(--text-3);margin-bottom:14px;opacity:.5}
+.empty-state p{font-size:14px;line-height:1.5}
+
+.back-btn{background:none;border:none;color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;padding:6px 10px;border-radius:10px;transition:.2s}
+.back-btn:hover{background:var(--accent-soft)}
+
+.bg-anim-option{flex:1;min-width:95px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s}
+.bg-anim-option .bg-anim-emoji{font-size:26px;display:block;margin-bottom:6px}
+.bg-anim-option .bg-anim-name{font-size:11px;font-weight:700;color:var(--text-2)}
+.bg-anim-option.selected{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 16px rgba(0,255,136,.18)}
+.bg-anim-option.selected .bg-anim-name{color:var(--accent)}
+.bg-anim-option:active{transform:scale(.96)}
+
+#congratsModal{align-items:center}
+#congratsModal .modal-sheet{text-align:center;position:relative;border-radius:24px;max-width:420px;margin:0 16px;animation:popIn .5s cubic-bezier(.16,1,.3,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+#fireworksCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.congrats-emoji{font-size:60px;display:block;margin-bottom:12px;animation:congratsBounce 1.2s ease infinite}
+@keyframes congratsBounce{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.18) rotate(5deg)}}
+
+.pay-card{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1a1a24,#121218);border:1px solid var(--border-hi);border-radius:12px;padding:14px;margin:16px 0}
+.pay-card .card-chip{width:38px;height:28px;border-radius:5px;background:linear-gradient(135deg,var(--accent-2),var(--violet));flex-shrink:0;box-shadow:inset 0 0 8px rgba(255,255,255,.2)}
+.pay-card .card-label{font-size:13px;font-weight:700}
+.pay-card .card-num{color:var(--text-3);font-family:monospace;margin-left:4px}
+.pay-demo-tag{margin-left:auto;font-size:10px;font-weight:800;color:var(--accent);border:1px solid rgba(0,255,136,.4);border-radius:6px;padding:3px 7px;letter-spacing:.5px}
+.pay-warn{background:rgba(255,180,0,.08);border:1px dashed rgba(255,180,0,.45);border-radius:12px;padding:12px 14px;text-align:center;margin-top:14px}
+.pay-warn .pay-warn-title{font-size:12px;font-weight:800;color:var(--warn)}
+.pay-warn .pay-warn-sub{font-size:11px;color:var(--text-2);margin-top:4px}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="header">
+  <div class="user-info">
+    <div class="avatar" id="userAvatarContainer"><span id="userAvatarText">U</span></div>
+    <div style="font-size:12px;color:var(--text-2)" id="userSub">Gameplan Bot</div>
+  </div>
+  <div class="brand-title">BankaGameplan</div>
+  <button class="icon-btn" onclick="openModal('addWishModal')" title="Создать банку">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+</div>
+
+<div class="container">
+
+  <div id="view-wishlist" class="view active">
+    <div class="stats-card">
+      <div class="stats-title">Общая сумма целей</div>
+      <div class="stats-value" id="totalSaved">0 ₽</div>
+      <div class="stats-row">
+        <span>Активных банок: <strong id="activeGoalsCount">0</strong></span>
+        <span>Собрано: <strong id="totalProgressPercent">0%</strong></span>
+      </div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">Список желаемого</div>
+      <button class="btn-outline" onclick="openModal('addWishModal')">+ Создать банку</button>
+    </div>
+    <div class="wishlist" id="wishlistContainer"></div>
+  </div>
+
+  <div id="view-jar-detail" class="view">
+    <button class="back-btn" onclick="switchView('wishlist', document.getElementById('navWishlist'))">
+      ← Назад к списку
+    </button>
+    <div class="jar-view-container">
+      <h2 id="detailWishTitle" style="font-size:22px;font-weight:900;margin-bottom:4px;letter-spacing:-.4px">Цель</h2>
+      <p id="detailWishCategory" style="color:var(--accent);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px">Категория</p>
+
+      <div class="jar-container">
+        <canvas id="jarCanvas"></canvas>
+      </div>
+
+      <div id="jarPercentText" style="font-size:26px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-top:12px">0%</div>
+      <div id="jarAmountText" style="font-size:13px;color:var(--text-2);margin-bottom:14px">Собрано 0 ₽ из 0 ₽</div>
+
+      <div class="share-block" id="shareBlockWrap">
+        <div class="share-label">🔗 Ссылка для друзей</div>
+        <input type="text" id="shareLinkInput" readonly>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline" style="padding:8px 14px;font-size:12px;flex:1" onclick="copyShareLink()">Копировать</button>
+          <button class="btn-outline" style="padding:8px 14px;font-size:12px;flex:1" onclick="openShareInTelegram()">Открыть в TG</button>
+        </div>
+        <div class="share-hint">Друг откроет ссылку — банка появится у него, и он сможет внести вклад.</div>
+      </div>
+      <div id="shareBlockPrivate" class="share-private-warn" style="display:none;margin:16px 0">
+        🔒 Это приватная банка. Ссылка на неё не создаётся — только вы можете вносить вклады.
+      </div>
+
+      <div class="color-customizer">
+        <span style="font-size:13px;color:var(--text-2);font-weight:600">Цвет вашего вклада:</span>
+        <input type="color" id="userLiquidColorPicker" value="#00FF88" onchange="updateUserLiquidColor(this.value)">
+      </div>
+
+      <button class="btn-green" onclick="openContributeModalFromDetail()">Внести вклад ⚡️</button>
+
+      <div class="jar-stats-info">
+        <div class="section-title" style="font-size:15px;margin-bottom:10px">Вклады участников</div>
+        <div id="detailContributorsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-friends" class="view">
+    <div class="section-header">
+      <div class="section-title">Друзья</div>
+      <button class="btn-outline" onclick="openModal('addFriendModal')">+ Друг</button>
+    </div>
+    <div id="friendsList"></div>
+    <div class="section-header" style="margin-top:22px">
+      <div class="section-title">Банки друзей</div>
+      <button class="btn-outline" onclick="openInviteModal()">Пригласить</button>
+    </div>
+    <div id="friendJarsContainer"></div>
+    <div class="section-header" style="margin-top:22px">
+      <div class="section-title">Активность</div>
+    </div>
+    <div id="friendsActivityContainer"></div>
+  </div>
+
+  <div id="view-settings" class="view">
+    <div class="stats-card" style="text-align:center;padding:26px 20px">
+      <div class="avatar" id="profileAvatarContainer" style="width:76px;height:76px;margin:0 auto 14px;font-size:26px">
+        <span id="profileAvatarText">U</span>
+      </div>
+      <h2 id="profileName" style="font-size:22px;font-weight:900;margin-bottom:4px;letter-spacing:-.4px">Игрок Gameplan</h2>
+      <p style="color:var(--text-2);font-size:13px">Telegram ID: <span id="profileId">12345678</span></p>
+    </div>
+
+    <div class="section-header" style="margin-top:24px"><div class="section-title">Чёрный список</div></div>
+    <div class="stats-card" style="margin-bottom:20px;padding:16px">
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.5">Пользователи из чёрного списка не смогут делать вклады в ваши банки.</p>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" id="blacklistInput" class="form-input" placeholder="Имя или @username">
+        <button class="btn-outline" onclick="addToBlacklist()" style="white-space:nowrap">Заблокировать</button>
+      </div>
+      <div id="blacklistContainer"></div>
+    </div>
+
+    <div class="section-header" style="margin-top:24px"><div class="section-title">Анимация фона</div></div>
+    <div class="stats-card" style="margin-bottom:20px;padding:16px">
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.5">Выбери живой фон приложения.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap" id="bgAnimOptions">
+        <div class="bg-anim-option" data-anim="none" onclick="setBgAnim('none')"><span class="bg-anim-emoji">🚫</span><span class="bg-anim-name">Без фона</span></div>
+        <div class="bg-anim-option" data-anim="slime" onclick="setBgAnim('slime')"><span class="bg-anim-emoji">🟢</span><span class="bg-anim-name">Жижа</span></div>
+        <div class="bg-anim-option" data-anim="coins" onclick="setBgAnim('coins')"><span class="bg-anim-emoji">🪙</span><span class="bg-anim-name">Монетки</span></div>
+        <div class="bg-anim-option" data-anim="stars" onclick="setBgAnim('stars')"><span class="bg-anim-emoji">✨</span><span class="bg-anim-name">Звёзды</span></div>
+        <div class="bg-anim-option" data-anim="aurora" onclick="setBgAnim('aurora')"><span class="bg-anim-emoji">🌌</span><span class="bg-anim-name">Сияние</span></div>
+        <div class="bg-anim-option" data-anim="confetti" onclick="setBgAnim('confetti')"><span class="bg-anim-emoji">🎊</span><span class="bg-anim-name">Конфетти</span></div>
+      </div>
+    </div>
+
+    <div class="section-header"><div class="section-title">Управление данными</div></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <button class="btn-green" style="background:var(--surface);color:var(--accent);border:1px solid var(--accent);box-shadow:none" onclick="exportData()">📤 Экспорт данных (JSON)</button>
+      <button class="btn-green" style="background:var(--surface);color:var(--danger);border:1px solid rgba(255,68,102,.4);box-shadow:none" onclick="clearAllData()">🗑 Сбросить всё</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item active" id="navWishlist" onclick="switchView('wishlist', this)">
+    <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.760 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    Желания
+  </button>
+  <button class="nav-item" id="navFriends" onclick="switchView('friends', this)">
+    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+    Друзья
+  </button>
+  <button class="nav-item" onclick="switchView('settings', this)">
+    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.130.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    Настройки
+  </button>
+</div>
+
+<div class="modal-overlay" id="addWishModal">
+  <div class="modal-sheet">
+    <div class="modal-title">Новая банка<button class="close-modal" onclick="closeModal('addWishModal')">×</button></div>
+    <form id="addWishForm" onsubmit="handleAddNewWish(event)">
+      <div class="form-group">
+        <label class="form-label">Название</label>
+        <input type="text" id="wishTitleInput" class="form-input" placeholder="Например: Cyberpunk 2077" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Категория банки</label>
+        <select id="wishCategoryInput" class="form-input">
+          <option value="ДЛС">ДЛС</option>
+          <option value="Игра" selected>Игра</option>
+          <option value="Пополнение">Пополнение</option>
+          <option value="Другое">Другое</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Стоимость банки (₽) · максимум 100 000</label>
+        <input type="number" id="wishPriceInput" class="form-input" placeholder="5000" required min="100" max="100000" oninput="updateWishTotalHint()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Комиссия / доставка (%)</label>
+        <input type="number" id="wishFeePercentInput" class="form-input" placeholder="3" value="3" min="0" max="100" step="0.1" oninput="updateWishTotalHint()">
+      </div>
+      <div class="form-hint" id="wishTotalHint">Итого с комиссией: <strong>0 ₽</strong> из 100 000 ₽ максимум</div>
+      <label class="checkbox-label violet">
+        <input type="checkbox" id="wishPrivateCheckbox">
+        <span>🔒 Приватная банка — скрыта от друзей, ссылка не создаётся</span>
+      </label>
+      <button type="submit" class="btn-green" style="margin-top:14px">Создать банку ⚡️</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="contributeModal">
+  <div class="modal-sheet">
+    <div class="modal-title">Внести вклад<button class="close-modal" onclick="closeModal('contributeModal')">×</button></div>
+    <p id="contributeWishTitle" style="color:var(--text-2);font-size:13px;margin-bottom:16px"></p>
+    <form id="contributeForm" onsubmit="handleContributeSubmit(event)">
+      <div class="form-group">
+        <label class="form-label">Сумма (₽) · от 50 до 100 000</label>
+        <input type="number" id="contributeAmountInput" class="form-input" placeholder="1000" required min="50" max="100000" step="1">
+      </div>
+      <div class="form-hint" id="contributeRemainingHint" style="display:none"></div>
+      <div class="form-group" id="contributeFriendGroup">
+        <label class="form-label">Вклад от друга (необязательно)</label>
+        <select id="contributeFriendSelect" class="form-input" onchange="contributeFriendChanged()">
+          <option value="">От меня</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ваше имя</label>
+        <input type="text" id="contributeNameInput" class="form-input" placeholder="Алексей" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пожелание (необязательно)</label>
+        <textarea id="contributeCommentInput" class="form-input" placeholder="На классную игру!"></textarea>
+      </div>
+      <label class="checkbox-label violet" id="privateContribWrap">
+        <input type="checkbox" id="contributeSecretCheckbox">
+        <span>🔒 Приватный вклад (скрыть от других)</span>
+      </label>
+      <button type="submit" class="btn-green" style="margin-top:18px">Оплатить и внести ⚡️</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="addFriendModal">
+  <div class="modal-sheet">
+    <div class="modal-title">Добавить друга<button class="close-modal" onclick="closeModal('addFriendModal')">×</button></div>
+    <form id="addFriendForm" onsubmit="handleAddFriendSubmit(event)">
+      <div class="form-group">
+        <label class="form-label">Telegram @username</label>
+        <input type="text" id="friendUsernameInput" class="form-input" placeholder="durov" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Имя (необязательно)</label>
+        <input type="text" id="friendNameInput" class="form-input" placeholder="Павел">
+      </div>
+      <button type="submit" class="btn-green" style="margin-top:10px">Добавить ⚡️</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sendMoneyModal">
+  <div class="modal-sheet">
+    <div class="modal-title">Отправить в банку друга<button class="close-modal" onclick="closeModal('sendMoneyModal')">×</button></div>
+    <p id="sendMoneyFriendLabel" style="color:var(--text-2);font-size:13px;margin-bottom:16px"></p>
+    <form id="sendMoneyForm" onsubmit="handleSendMoneySubmit(event)">
+      <div class="form-group">
+        <label class="form-label">Банка друга</label>
+        <select id="sendJarSelect" class="form-input"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Сумма (₽) · от 50 до 100 000</label>
+        <input type="number" id="sendAmountInput" class="form-input" placeholder="1000" required min="50" max="100000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Комментарий</label>
+        <input type="text" id="sendCommentInput" class="form-input" placeholder="На твою мечту!">
+      </div>
+      <button type="submit" class="btn-green" style="margin-top:10px">Оплатить и отправить ⚡️</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="demoPaymentModal">
+  <div class="modal-sheet">
+    <div class="modal-title">Оплата<button class="close-modal" onclick="closeModal('demoPaymentModal')">×</button></div>
+    <div style="text-align:center;padding:12px 0 4px">
+      <div id="demoPayTitle" style="font-size:14px;color:var(--text-2);margin-bottom:8px"></div>
+      <div id="demoPayAmount" style="font-size:40px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">0 ₽</div>
+      <div id="demoPayFrom" style="font-size:12px;color:var(--text-3);margin-top:8px"></div>
+    </div>
+    <div class="pay-card">
+      <div class="card-chip"></div>
+      <div><span class="card-label">Telegram Wallet</span><span class="card-num">•••• 4242</span></div>
+      <div class="pay-demo-tag">ДЕМО</div>
+    </div>
+    <button id="demoPayButton" class="btn-green" onclick="executeDemoPayment()">Оплатить ⚡️</button>
+    <div class="pay-warn">
+      <div class="pay-warn-title">⚠️ ИМИТАЦИЯ ОПЛАТЫ</div>
+      <div class="pay-warn-sub">Деньги реально не списываются, но в приложении сразу зачисляются в банку.</div>
+    </div>
+    <p id="demoPayStatus" style="font-size:11px;color:var(--text-3);margin-top:10px;text-align:center">Нажмите «Оплатить», чтобы внести вклад.</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="congratsModal">
+  <canvas id="fireworksCanvas"></canvas>
+  <div class="modal-sheet">
+    <span class="congrats-emoji" id="congratsEmoji">🎉</span>
+    <div class="modal-title" id="congratsTitle" style="justify-content:center;margin-bottom:8px">Банка закрыта!</div>
+    <p id="congratsJarTitle" style="font-size:16px;font-weight:800;color:var(--accent);margin-bottom:6px"></p>
+    <p id="congratsJarAmount" style="font-size:14px;color:var(--text-2);margin-bottom:6px"></p>
+    <p id="congratsSubtitle" style="font-size:13px;color:var(--text-3);margin-bottom:20px">Цель достигнута на 100%! Можно идти за покупкой ⚡️</p>
+    <button class="btn-green" onclick="closeCongrats()">Отлично! 🎊</button>
+  </div>
+</div>
+
+<script>
+// ==================== TG & USER ====================
+let tg = window.Telegram?.WebApp;
+if(tg){ tg.expand(); try{ tg.setHeaderColor('#07070a'); tg.setBackgroundColor('#07070a'); }catch(e){} }
+
+let tgUser = tg?.initDataUnsafe?.user;
+let currentUser = {
+  name: tgUser?.first_name || "Игрок Gameplan",
+  id: tgUser?.id || 948271,
+  photoUrl: tgUser?.photo_url || null,
+  username: tgUser?.username || null,
+  color: localStorage.getItem('gameplan_user_color') || "#00FF88"
+};
+
+function renderUserAvatar(){
+  ['userAvatarContainer','profileAvatarContainer'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    if(currentUser.photoUrl){ el.innerHTML=`<img src="${currentUser.photoUrl}" alt="A">`; }
+    else{ el.innerHTML=`<span>${currentUser.name.charAt(0).toUpperCase()}</span>`; }
+  });
+}
+renderUserAvatar();
+const userSubEl=document.getElementById('userSub');
+if(userSubEl) userSubEl.innerText = tgUser?.username ? '@'+tgUser.username : 'Gameplan Bot';
+document.getElementById('profileName').innerText=currentUser.name;
+document.getElementById('profileId').innerText=currentUser.id;
+document.getElementById('userLiquidColorPicker').value=currentUser.color;
+
+// ==================== STATE ====================
+let wishes = JSON.parse(localStorage.getItem('gameplan_wishes'))||[];
+let blacklist = JSON.parse(localStorage.getItem('gameplan_blacklist'))||[];
+let friends = JSON.parse(localStorage.getItem('gameplan_friends'))||[];
+let friendJars = JSON.parse(localStorage.getItem('gameplan_friend_jars'))||[];
+
+// ==================== LIMITS & CATEGORIES ====================
+const MIN_CONTRIB = 50;
+const MAX_CONTRIB = 100000;
+const MAX_BANK_TOTAL = 100000;
+const BANK_CATEGORIES = ['ДЛС', 'Игра', 'Пополнение', 'Другое'];
+
+function normalizeBankCategory(category){
+  const raw = String(category || '').trim();
+  const value = raw.toLowerCase();
+  if(value.includes('длс') || value.includes('dlc') || value.includes('дополн')) return 'ДЛС';
+  if(value.includes('игр')) return 'Игра';
+  if(value.includes('пополн')) return 'Пополнение';
+  return BANK_CATEGORIES.includes(raw) ? raw : 'Другое';
+}
+
+function bankTarget(w){
+  const price=Number(w.price)||0;
+  const fee=Number(w.feePercent)||0;
+  return price+(price*fee/100);
+}
+function bankSum(w){
+  return (w.contributors||[]).reduce((a,c)=>a+Number(c.amount||0),0);
+}
+
+function updateWishTotalHint(){
+  const hint=document.getElementById('wishTotalHint');
+  if(!hint) return;
+  const price=Number(document.getElementById('wishPriceInput').value)||0;
+  const fee=Number(document.getElementById('wishFeePercentInput').value)||0;
+  const total=Math.round(price+(price*fee/100));
+  hint.innerHTML='Итого с комиссией: <strong>'+total.toLocaleString('ru-RU')+' ₽</strong> из '+MAX_BANK_TOTAL.toLocaleString('ru-RU')+' ₽ максимум';
+  hint.classList.toggle('over', total>MAX_BANK_TOTAL);
+}
+
+// migrate old data
+wishes.forEach(w=>{
+  w.category = normalizeBankCategory(w.category);
+  w.price = Number(w.price)||0;
+  w.feePercent = Number(w.feePercent)||0;
+  if(w.isPrivate===undefined) w.isPrivate=false;
+  (w.contributors||[]).forEach(c=>{ delete c.category; c.amount=Number(c.amount)||0; });
+});
+friendJars.forEach(j=>{
+  j.category = normalizeBankCategory(j.category);
+  j.target = Number(j.target)||0;
+  if(j.target>MAX_BANK_TOTAL) j.target=MAX_BANK_TOTAL;
+  (j.contributors||[]).forEach(c=>{ c.amount=Number(c.amount)||0; });
+});
+
+let activeContributeWishId=null, activeContributeKind='wish', activeDetailWishId=null;
+
+function saveToStorage(){
+  localStorage.setItem('gameplan_wishes', JSON.stringify(wishes));
+  localStorage.setItem('gameplan_blacklist', JSON.stringify(blacklist));
+  localStorage.setItem('gameplan_friends', JSON.stringify(friends));
+  localStorage.setItem('gameplan_friend_jars', JSON.stringify(friendJars));
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function alertMsg(msg){ if(tg&&tg.showAlert) tg.showAlert(msg); else alert(msg); }
+
+const FRIEND_COLORS=['#FF6B6B','#4ECDC4','#F9CA24','#F09326','#E76F51','#9B59B6','#00FF88'];
+function nextFriendColor(){
+  const used=friends.map(f=>f.color);
+  const free=FRIEND_COLORS.find(c=>!used.includes(c));
+  return free||FRIEND_COLORS[friends.length%FRIEND_COLORS.length];
+}
+function newWishId(){
+  let id=Date.now();
+  while(wishes.some(w=>w.id===id)) id++;
+  return id;
+}
+function newFriendJarId(){
+  let id=Date.now()+900000000;
+  while(friendJars.some(j=>j.id===id) || wishes.some(w=>w.id===id)) id++;
+  return id;
+}
+
+function updateUserLiquidColor(color){
+  const targetWishId=activeDetailWishId||activeContributeWishId;
+  if(targetWishId!==null){
+    const wish = activeContributeKind==='friendJar' ? friendJars.find(j=>j.id===targetWishId) : wishes.find(w=>w.id===targetWishId);
+    if(wish){
+      const used=(wish.contributors||[]).filter(c=>c.color).map(c=>c.color);
+      if(used.includes(color)){ showColorConflictError(); document.getElementById('userLiquidColorPicker').value=currentUser.color; return; }
+    }
+  }
+  currentUser.color=color;
+  localStorage.setItem('gameplan_user_color', color);
+  if(activeDetailWishId!==null) renderJarDetail(activeDetailWishId);
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+function showColorConflictError(){
+  const el=document.getElementById('userLiquidColorPicker');
+  const text='Этот цвет уже занят. Выберите другой.';
+  const existing=document.querySelector('.color-error-msg'); if(existing) existing.remove();
+  const em=document.createElement('div'); em.className='color-error-msg'; em.style.display='block'; em.innerText=text;
+  el.parentNode.appendChild(em);
+  setTimeout(()=>em.remove(),3000);
+}
+
+// ==================== RENDER ====================
+function render(){
+  renderWishlist(); renderStats(); renderFriends(); renderFriendJars();
+  renderFriendsActivity(); renderBlacklist();
+  if(activeDetailWishId!==null) renderJarDetail(activeDetailWishId);
+  checkJarCompletion();
+}
+function renderStats(){
+  let totalSaved=0,totalGoal=0;
+  wishes.forEach(w=>{
+    totalSaved+=bankSum(w);
+    totalGoal+=bankTarget(w);
+  });
+  document.getElementById('totalSaved').innerText=totalSaved.toLocaleString('ru-RU')+' ₽';
+  document.getElementById('activeGoalsCount').innerText=wishes.length;
+  const p=totalGoal>0?Math.min(100,Math.round(totalSaved/totalGoal*100)):0;
+  document.getElementById('totalProgressPercent').innerText=p+'%';
+}
+function renderWishlist(){
+  const c=document.getElementById('wishlistContainer');
+  if(wishes.length===0){
+    c.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><p>Список желаний пуст.<br>Создайте свою первую банку!</p></div>`;
+    return;
+  }
+  c.innerHTML='';
+  wishes.forEach(w=>{
+    const sum=bankSum(w);
+    const target=bankTarget(w);
+    const fee=target - w.price;
+    const rawPct = target>0 ? (sum/target*100) : 0;
+    const pctDisplay = Math.round(rawPct);
+    const pctBar = Math.min(100, rawPct);
+    const isOver = sum>target && target>0;
+    const card=document.createElement('div');
+    card.className='wish-card'; card.setAttribute('data-id',w.id);
+    card.onclick=e=>{ if(e.target.tagName==='BUTTON'||e.target.closest('button')) return; openJarDetail(w.id); };
+    card.innerHTML=`
+      <div class="wish-top">
+        <div class="wish-info">
+          <span class="wish-category">${esc(w.category)}</span>
+          <h3>${esc(w.title)}${w.isPrivate?'<span class="badge-private">🔒 Приватная</span>':''}${isOver?'<span class="badge-overfill">🏆 Перебор</span>':''}</h3>
+        </div>
+        <div class="wish-price-block">
+          <div class="wish-price">${target.toLocaleString('ru-RU')} ₽</div>
+          <div class="wish-fee">комиссия ${w.feePercent}% · ${fee.toLocaleString('ru-RU')} ₽</div>
+        </div>
+      </div>
+      <div class="progress-container">
+        <div class="progress-info"><span>Собрано: <strong>${sum.toLocaleString('ru-RU')} ₽</strong></span><span>${pctDisplay}%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill ${isOver?'over':''}" style="width:${pctBar}%"></div></div>
+      </div>
+      <div class="contributors-preview">
+        <span>Вкладов: <strong>${(w.contributors||[]).length}</strong></span>
+        <span style="color:var(--accent)">Открыть ›</span>
+      </div>
+      <div class="wish-actions">
+        <button class="btn-contribute" onclick="openContributeModal(${w.id})">Вклад ⚡️</button>
+        <button class="btn-delete" onclick="deleteWish(${w.id}, event)">Удалить</button>
+      </div>
+    `;
+    c.appendChild(card);
+  });
+}
+
+function openJarDetail(wishId){
+  activeDetailWishId=wishId;
+  renderJarDetail(wishId);
+  const w=wishes.find(x=>x.id===wishId);
+  if(w && w.isPrivate){
+    document.getElementById('shareBlockWrap').style.display='none';
+    document.getElementById('shareBlockPrivate').style.display='block';
+  } else {
+    document.getElementById('shareBlockWrap').style.display='block';
+    document.getElementById('shareBlockPrivate').style.display='none';
+    updateShareLink(wishId);
+  }
+  resetJarPour();
+  switchView('jar-detail', null);
+}
+
+function renderJarDetail(wishId){
+  const w=wishes.find(x=>x.id===wishId); if(!w) return;
+  document.getElementById('detailWishTitle').innerHTML=esc(w.title)+(w.isPrivate?'<span class="badge-private" style="vertical-align:middle;margin-left:8px">🔒 Приватная</span>':'');
+  document.getElementById('detailWishCategory').innerText=w.category;
+  const sum=bankSum(w);
+  const target=bankTarget(w);
+  const rawPct = target>0 ? Math.round(sum/target*100) : 0;
+  document.getElementById('jarPercentText').innerText=rawPct+'%';
+  document.getElementById('jarAmountText').innerText=`Собрано ${sum.toLocaleString('ru-RU')} ₽ из ${target.toLocaleString('ru-RU')} ₽`;
+  updateJarLiquid(w.contributors||[], Math.min(100, rawPct));
+
+  const cc=document.getElementById('detailContributorsList');
+  if(!w.contributors || w.contributors.length===0){
+    cc.innerHTML=`<p style="color:var(--text-2);font-size:13px;padding:10px 0">Пока нет вкладов. Станьте первым!</p>`;
+  } else {
+    cc.innerHTML='';
+    w.contributors.forEach(c=>{
+      const row=document.createElement('div'); row.className='contributor-item-row';
+      const col=c.color||'#00FF88';
+      const isHidden = c.secret;
+      if(isHidden){
+        row.innerHTML=`
+          <div style="display:flex;align-items:flex-start;gap:12px;flex:1">
+            <div style="width:38px;height:38px;border-radius:50%;background:${col};flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:14px;opacity:.6">🔒</div>
+            <div style="flex:1">
+              <span style="color:var(--text-2);font-weight:700">🔒 Приватный вклад</span>
+              ${c.comment?`<div style="font-size:11px;color:var(--text-3);margin-top:2px">«${esc(c.comment)}»</div>`:''}
+            </div>
+          </div>
+          <span style="font-weight:800;color:var(--text-2)">${Number(c.amount).toLocaleString('ru-RU')} ₽</span>
+        `;
+      } else {
+        let avatarHTML;
+        if(c.photoUrl){
+          avatarHTML=`<div style="width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden"><img src="${esc(c.photoUrl)}" alt="A" style="width:100%;height:100%;object-fit:cover"></div>`;
+        } else {
+          avatarHTML=`<div style="width:38px;height:38px;border-radius:50%;background:${col};flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:14px">${c.name?esc(c.name.charAt(0)):'U'}</div>`;
+        }
+        row.innerHTML=`
+          <div style="display:flex;align-items:flex-start;gap:12px;flex:1">
+            ${avatarHTML}
+            <div style="flex:1">
+              <span><strong>${esc(c.name)}</strong></span>
+              ${c.comment?`<div style="font-size:11px;color:var(--text-2);margin-top:2px">«${esc(c.comment)}»</div>`:''}
+            </div>
+          </div>
+          <span style="font-weight:800;color:var(--accent)">+${Number(c.amount).toLocaleString('ru-RU')} ₽</span>
+        `;
+      }
+      cc.appendChild(row);
+    });
+  }
+}
+
+// ==================== JAR CANVAS ====================
+const jarCanvas=document.getElementById('jarCanvas'); const jarCtx=jarCanvas.getContext('2d');
+const JW=200, JH=320;
+(function(){ const dpr=Math.min(2,window.devicePixelRatio||1); jarCanvas.width=JW*dpr; jarCanvas.height=JH*dpr; jarCtx.setTransform(dpr,0,0,dpr,0,0); })();
+const JAR={cx:100,left:28,right:172,top:50,bottom:300};
+const WN=36, waves=[];
+for(let i=0;i<WN;i++) waves.push({x:JAR.left+(i/(WN-1))*(JAR.right-JAR.left),y:0,v:0});
+let jarLevel=0, jarLevelTarget=0, jarPrevLevel=0, jarStops=null, tilt=0, tiltTarget=0;
+let bubbleList=[], bubbleTimer=400, splashTimer=2500, jarLastTs=0, jarAcc=0;
+
+function jarInnerPath(c){ c.beginPath(); c.moveTo(66,50); c.bezierCurveTo(64,68,28,74,28,98); c.lineTo(28,278); c.quadraticCurveTo(28,300,50,300); c.lineTo(150,300); c.quadraticCurveTo(172,300,172,278); c.lineTo(172,98); c.bezierCurveTo(172,74,136,68,134,50); c.closePath(); }
+function jarOuterPath(c){ c.beginPath(); c.moveTo(60,48); c.bezierCurveTo(58,66,22,72,22,98); c.lineTo(22,280); c.quadraticCurveTo(22,305,48,305); c.lineTo(152,305); c.quadraticCurveTo(178,305,178,280); c.lineTo(178,98); c.bezierCurveTo(178,72,142,66,140,48); c.closePath(); }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function jarSplash(idx,power){ if(idx<1||idx>WN-2) idx=1+Math.floor(Math.random()*(WN-2)); waves[idx].v+=power; }
+function spawnBubbles(n,deep){ for(let i=0;i<n;i++){ if(bubbleList.length>42) return; const depth=deep?Math.random():Math.random()*.5; bubbleList.push({x:JAR.left+8+Math.random()*(JAR.right-JAR.left-16),y:JAR.bottom-6-depth*210,r:1.5+Math.random()*(deep?4:3),vy:.3+Math.random()*.5,ph:Math.random()*Math.PI*2,fq:.04+Math.random()*.05,amp:1+Math.random()*2.5}); } }
+function resetJarPour(){ jarLevel=0; jarPrevLevel=0; bubbleList=[]; waves.forEach(p=>{p.y=0;p.v=0;}); }
+function updateJarLiquid(contributors,percent){
+  if(!contributors||contributors.length===0){ jarStops=null; jarLevelTarget=0; return; }
+  const total=contributors.reduce((a,x)=>a+Number(x.amount||0),0);
+  let stops=[], acc=0;
+  contributors.slice().reverse().forEach(c=>{ const share=Number(c.amount||0)/Math.max(1,total); stops.push([c.color||'#00FF88', acc*100, (acc+share)*100]); acc+=share; });
+  jarStops=stops; jarLevelTarget=Math.max(4,percent);
+}
+function surfBaseY(){ return JAR.bottom-(JAR.bottom-JAR.top)*jarLevel/100; }
+function jarStep(){
+  jarPrevLevel=jarLevel; jarLevel+=(jarLevelTarget-jarLevel)*.055;
+  const dL=jarLevel-jarPrevLevel;
+  tilt+=(tiltTarget-tilt)*.04;
+  const t=performance.now()/1000;
+  const edgeAmp=tilt+Math.sin(t*1.05)*3;
+  for(const p of waves){ const base=edgeAmp*(p.x-JAR.cx)/70; p.v+=.02*(base-p.y); p.v*=.975; p.y+=p.v; }
+  for(let pass=0;pass<3;pass++){
+    const ld=[],rd=[];
+    for(let i=0;i<WN;i++){ ld[i]=i>0?.12*(waves[i].y-waves[i-1].y):0; rd[i]=i<WN-1?.12*(waves[i].y-waves[i+1].y):0; }
+    for(let i=0;i<WN;i++){ if(i>0) waves[i-1].v+=ld[i]; if(i<WN-1) waves[i+1].v+=rd[i]; }
+  }
+  splashTimer-=16.6;
+  if(splashTimer<=0){ splashTimer=3500+Math.random()*4000; jarSplash(0,(Math.random()<.5?-1:1)*(1.6+Math.random()*2)); spawnBubbles(2+Math.floor(Math.random()*3),false); }
+  if(dL>.05) spawnBubbles(Math.min(6,Math.ceil(dL*30)),true);
+  bubbleTimer-=16.6;
+  if(bubbleTimer<=0){ bubbleTimer=500+Math.random()*900; if(jarLevel>3) spawnBubbles(1,false); }
+  for(let i=bubbleList.length-1;i>=0;i--){
+    const b=bubbleList[i]; b.vy+=.004; b.y-=b.vy; b.ph+=b.fq*16.6; b.x+=Math.sin(b.ph)*b.amp*.12;
+    b.x=Math.max(JAR.left+6,Math.min(JAR.right-6,b.x));
+    const idx=Math.max(0,Math.min(WN-1,Math.round((b.x-JAR.left)/(JAR.right-JAR.left)*(WN-1))));
+    if(b.y<=surfBaseY()+waves[idx].y+b.r){ waves[idx].v+=.22+b.r*.08; bubbleList.splice(i,1); }
+  }
+}
+function jarDraw(){
+  const c=jarCtx; c.clearRect(0,0,JW,JH); const surfY=surfBaseY();
+  jarInnerPath(c);
+  const bg=c.createLinearGradient(0,40,0,JH); bg.addColorStop(0,'rgba(255,255,255,.10)'); bg.addColorStop(1,'rgba(255,255,255,.03)'); c.fillStyle=bg; c.fill();
+  c.save(); jarInnerPath(c); c.clip();
+  if(jarStops && jarLevel>.5){
+    c.beginPath(); c.moveTo(JAR.left,surfY+waves[0].y);
+    for(let i=1;i<WN;i++) c.lineTo(waves[i].x,surfY+waves[i].y);
+    c.lineTo(JAR.right,JAR.bottom+20); c.lineTo(JAR.left,JAR.bottom+20); c.closePath();
+    const g=c.createLinearGradient(0,surfY-6,0,JAR.bottom);
+    jarStops.forEach(([col,s,e])=>{ g.addColorStop(Math.min(1,s/100),col); g.addColorStop(Math.max(0,Math.min(1,e/100-.001)),col); });
+    c.fillStyle=g; c.fill();
+    const dg=c.createLinearGradient(0,surfY,0,JAR.bottom);
+    dg.addColorStop(0,'rgba(255,255,255,.12)'); dg.addColorStop(.25,'rgba(0,0,0,0)'); dg.addColorStop(1,'rgba(0,0,0,.45)');
+    c.fillStyle=dg; c.fill();
+    c.beginPath(); c.moveTo(JAR.left,surfY+waves[0].y);
+    for(let i=1;i<WN;i++) c.lineTo(waves[i].x,surfY+waves[i].y);
+    c.strokeStyle='rgba(255,255,255,.12)'; c.lineWidth=5; c.stroke();
+    c.strokeStyle='rgba(255,255,255,.55)'; c.lineWidth=1.6; c.stroke();
+    for(const b of bubbleList){
+      const bgd=c.createRadialGradient(b.x-b.r*.3,b.y-b.r*.3,b.r*.1,b.x,b.y,b.r);
+      bgd.addColorStop(0,'rgba(255,255,255,.85)'); bgd.addColorStop(.6,'rgba(255,255,255,.25)'); bgd.addColorStop(1,'rgba(255,255,255,.05)');
+      c.fillStyle=bgd; c.beginPath(); c.arc(b.x,b.y,b.r,0,Math.PI*2); c.fill();
+      c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=.6; c.stroke();
+    }
+  }
+  c.shadowColor='rgba(0,0,0,.75)'; c.shadowBlur=10; jarInnerPath(c); c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=3; c.stroke(); c.shadowBlur=0;
+  const lg=c.createLinearGradient(32,0,48,0); lg.addColorStop(0,'rgba(255,255,255,.18)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=lg; rr(c,32,100,12,170,6); c.fill();
+  const rg=c.createLinearGradient(164,0,154,0); rg.addColorStop(0,'rgba(255,255,255,.10)'); rg.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=rg; rr(c,154,106,8,140,4); c.fill();
+  c.strokeStyle='rgba(255,255,255,.07)'; c.lineWidth=8; c.beginPath(); c.moveTo(34,294); c.lineTo(166,294); c.stroke();
+  c.restore();
+  jarOuterPath(c); c.strokeStyle='rgba(0,0,0,.55)'; c.lineWidth=5; c.stroke();
+  jarOuterPath(c); c.strokeStyle='rgba(255,255,255,.3)'; c.lineWidth=2; c.stroke();
+  rr(c,55,44,90,10,4); c.fillStyle='rgba(0,0,0,.5)'; c.fill();
+  const lgd=c.createLinearGradient(52,0,148,0);
+  lgd.addColorStop(0,'#3d3d3f'); lgd.addColorStop(.25,'#8a8a8e'); lgd.addColorStop(.5,'#4a4a4e'); lgd.addColorStop(.75,'#737377'); lgd.addColorStop(1,'#333337');
+  rr(c,52,12,96,36,8); c.fillStyle=lgd; c.fill();
+  c.strokeStyle='rgba(0,0,0,.6)'; c.lineWidth=1.5; c.stroke();
+  for(let x=57;x<=143;x+=5){
+    c.beginPath(); c.moveTo(x,15); c.lineTo(x,45); c.strokeStyle='rgba(255,255,255,.1)'; c.lineWidth=1; c.stroke();
+    c.beginPath(); c.moveTo(x+1.4,15); c.lineTo(x+1.4,45); c.strokeStyle='rgba(0,0,0,.25)'; c.stroke();
+  }
+  c.beginPath(); c.moveTo(57,15.5); c.lineTo(143,15.5); c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1.5; c.stroke();
+}
+function jarLoop(ts){
+  requestAnimationFrame(jarLoop);
+  if(!jarLastTs) jarLastTs=ts;
+  const dt=Math.min(50,ts-jarLastTs); jarLastTs=ts;
+  const view=document.getElementById('view-jar-detail');
+  if(!view||!view.classList.contains('active')) return;
+  jarAcc+=dt; let steps=0;
+  while(jarAcc>=16.6&&steps<4){ jarStep(); jarAcc-=16.6; steps++; }
+  jarDraw();
+}
+requestAnimationFrame(jarLoop);
+window.addEventListener('deviceorientation', e=>{ if(e.gamma!=null) tiltTarget=Math.max(-14,Math.min(14,e.gamma*.4)); });
+jarCanvas.addEventListener('pointerdown', ev=>{
+  const r=jarCanvas.getBoundingClientRect(); const x=(ev.clientX-r.left)/r.width*JW;
+  const idx=Math.round((x-JAR.left)/(JAR.right-JAR.left)*(WN-1));
+  jarSplash(idx,(Math.random()<.5?-1:1)*(2.2+Math.random()*2.2));
+  spawnBubbles(4+Math.floor(Math.random()*4),true);
+});
+
+// ==================== FRIENDS ====================
+function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
+function handleAddFriendSubmit(event){
+  event.preventDefault();
+  const raw=normalizeUsername(document.getElementById('friendUsernameInput').value);
+  const name=document.getElementById('friendNameInput').value.trim();
+  if(!/^[a-zA-Z0-9_]{4,32}$/.test(raw)){ alertMsg('Неверный @username: 4-32 символа, латиница, цифры и _'); return; }
+  if(friends.some(f=>f.username.toLowerCase()===raw.toLowerCase())){ alertMsg('Этот друг уже добавлен'); return; }
+  friends.push({username:raw,name:name||raw,color:nextFriendColor(),addedAt:Date.now()});
+  saveToStorage(); render(); closeModal('addFriendModal'); document.getElementById('addFriendForm').reset();
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+function removeFriend(username){ friends=friends.filter(f=>f.username.toLowerCase()!==username.toLowerCase()); saveToStorage(); render(); }
+function renderFriends(){
+  const c=document.getElementById('friendsList'); if(!c) return;
+  if(friends.length===0){
+    c.innerHTML='<div class="wish-card" style="padding:16px"><p style="font-size:13px;color:var(--text-2);line-height:1.5">Друзей пока нет. Добавь друга по @username — его банки появятся здесь.</p></div>';
+    return;
+  }
+  c.innerHTML='';
+  friends.forEach(f=>{
+    const jars=friendJars.filter(j=>(j.ownerUsername||'').toLowerCase()===f.username.toLowerCase());
+    const row=document.createElement('div'); row.className='friend-row';
+    row.innerHTML=`
+      <div class="friend-avatar" style="background:linear-gradient(135deg,${f.color},${f.color}cc)">${esc((f.name||f.username).charAt(0).toUpperCase())}</div>
+      <div class="friend-main">
+        <div class="friend-name">${esc(f.name)}</div>
+        <div class="friend-sub">@${esc(f.username)} · ${jars.length?'банок: '+jars.length:'банок пока нет'}</div>
+      </div>
+      <button class="friend-send-btn" onclick="openSendMoneyModal('${esc(f.username)}')">Отправить 💸</button>
+      <button class="friend-remove-btn" title="Удалить" onclick="removeFriend('${esc(f.username)}')">×</button>
+    `;
+    c.appendChild(row);
+  });
+}
+function renderFriendJars(){
+  const c=document.getElementById('friendJarsContainer'); if(!c) return;
+  if(friendJars.length===0){
+    c.innerHTML='<div class="wish-card" style="padding:16px"><p style="font-size:13px;color:var(--text-2);line-height:1.5">Здесь появятся банки друзей. Попроси друга прислать ссылку на его банку — она добавится автоматически.</p></div>';
+    return;
+  }
+  c.innerHTML='';
+  friendJars.forEach(j=>{
+    const sum=(j.contributors||[]).reduce((a,c)=>a+Number(c.amount||0),0);
+    const pctRaw=j.target>0?sum/j.target*100:0;
+    const pctDisplay=Math.round(pctRaw);
+    const pctBar=Math.min(100,pctRaw);
+    const isOver=sum>j.target && j.target>0;
+    const card=document.createElement('div'); card.className='wish-card';
+    card.innerHTML=`
+      <div class="wish-top">
+        <div class="wish-info">
+          <span class="wish-category">${esc(normalizeBankCategory(j.category))}</span>
+          <h3>${esc(j.title)}${isOver?'<span class="badge-overfill">🏆 Перебор</span>':''}</h3>
+        </div>
+        <div class="wish-price-block"><div class="wish-price">${j.target.toLocaleString('ru-RU')} ₽</div></div>
+      </div>
+      <div class="progress-container">
+        <div class="progress-info"><span>Собрано: <strong>${sum.toLocaleString('ru-RU')} ₽</strong></span><span>${pctDisplay}%</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill ${isOver?'over':''}" style="width:${pctBar}%"></div></div>
+      </div>
+      <div class="contributors-preview">
+        <span>Мой вклад: <strong>${sum.toLocaleString('ru-RU')} ₽</strong></span>
+        <span style="color:var(--accent)">@${esc(j.ownerUsername||'')}</span>
+      </div>
+      <div class="wish-actions">
+        <button class="btn-contribute" onclick="openContributeModal(${j.id},'friendJar')">Вклад ⚡️</button>
+        <button class="btn-outline" style="flex:1;padding:11px;font-size:13px" onclick="openFriendChat('${esc(j.ownerUsername||'')}')">Чат 💬</button>
+        <button class="btn-delete" onclick="removeFriendJar(${j.id}, event)">×</button>
+      </div>
+    `;
+    c.appendChild(card);
+  });
+}
+function removeFriendJar(jarId,event){
+  if(event) event.stopPropagation();
+  if(!confirm('Удалить банку друга из списка?')) return;
+  friendJars=friendJars.filter(j=>j.id!==jarId); saveToStorage(); render();
+}
+function matchFriend(c){
+  if(!c) return null;
+  if(c.username){ const u=friends.find(x=>x.username.toLowerCase()===String(c.username).toLowerCase()); if(u) return u; }
+  const n=String(c.name||'').toLowerCase().replace(/^@/,'');
+  if(!n) return null;
+  return friends.find(x=>x.username.toLowerCase()===n||x.name.toLowerCase()===n)||null;
+}
+function renderFriendsActivity(){
+  const c=document.getElementById('friendsActivityContainer'); if(!c) return;
+  const items=[];
+  wishes.forEach(w=>{
+    (w.contributors||[]).forEach(ct=>{
+      const f=matchFriend(ct); if(!f) return;
+      items.push({ts:ct.ts||0, html:`<div class="wish-card" style="margin-bottom:8px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div><h4 style="font-size:14px;font-weight:800;margin-bottom:2px">${esc(f.name)} → «${esc(w.title)}»</h4><p style="font-size:12px;color:var(--text-2)">@${esc(f.username)}${ct.ts?' · '+new Date(ct.ts).toLocaleDateString('ru-RU'):''}</p></div><div style="font-weight:900;color:var(--accent)">+${Number(ct.amount).toLocaleString('ru-RU')} ₽</div></div></div>`});
+    });
+  });
+  friendJars.forEach(j=>{
+    (j.contributors||[]).forEach(ct=>{
+      items.push({ts:ct.ts||0, html:`<div class="wish-card" style="margin-bottom:8px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div><h4 style="font-size:14px;font-weight:800;margin-bottom:2px">Вы → «${esc(j.title)}»</h4><p style="font-size:12px;color:var(--text-2)">@${esc(j.ownerUsername||'')}${ct.ts?' · '+new Date(ct.ts).toLocaleDateString('ru-RU'):''}</p></div><div style="font-weight:900;color:var(--accent)">${Number(ct.amount).toLocaleString('ru-RU')} ₽</div></div></div>`});
+    });
+  });
+  if(items.length===0){ c.innerHTML='<div class="wish-card" style="padding:16px"><p style="font-size:13px;color:var(--text-2);line-height:1.5">Пока нет движений.</p></div>'; return; }
+  items.sort((a,b)=>b.ts-a.ts);
+  c.innerHTML=items.map(i=>i.html).join('');
+}
+
+// ==================== SEND MONEY ====================
+let activeSendFriendUsername=null;
+function openSendMoneyModal(username){
+  const f=friends.find(x=>x.username.toLowerCase()===username.toLowerCase()); if(!f) return;
+  const jars=friendJars.filter(j=>(j.ownerUsername||'').toLowerCase()===username.toLowerCase());
+  if(jars.length===0){ alertMsg('У @'+f.username+' пока нет банки. Попроси прислать ссылку.'); return; }
+  activeSendFriendUsername=f.username;
+  document.getElementById('sendMoneyFriendLabel').innerText='Кому: '+f.name+' (@'+f.username+')';
+  const sel=document.getElementById('sendJarSelect');
+  sel.innerHTML=jars.map(j=>'<option value="'+j.id+'">'+esc(j.title)+' — '+Number(j.target).toLocaleString('ru-RU')+' ₽</option>').join('');
+  document.getElementById('sendAmountInput').value='';
+  document.getElementById('sendCommentInput').value='';
+  openModal('sendMoneyModal');
+}
+function handleSendMoneySubmit(event){
+  event.preventDefault();
+  const jarId=parseInt(document.getElementById('sendJarSelect').value,10);
+  const amount=Number(document.getElementById('sendAmountInput').value);
+  const comment=document.getElementById('sendCommentInput').value.trim();
+  const jar=friendJars.find(j=>j.id===jarId); if(!jar) return;
+  if(!Number.isFinite(amount)||amount<MIN_CONTRIB){ alertMsg('Минимальная сумма — '+MIN_CONTRIB+' ₽'); return; }
+  if(amount>MAX_CONTRIB){ alertMsg('Максимум — '+MAX_CONTRIB.toLocaleString('ru-RU')+' ₽'); return; }
+  openDemoPayment({kind:'send',jar,title:'Банка «'+jar.title+'»',amount,comment});
+}
+function openFriendChat(username){
+  if(!username){ alertMsg('У банки не указан @username'); return; }
+  const url='https://t.me/'+username;
+  if(tg&&tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url,'_blank');
+}
+
+// ==================== DEMO PAYMENT ====================
+let pendingPayment=null;
+function openDemoPayment(p){
+  pendingPayment=p;
+  document.getElementById('demoPayTitle').innerText=p.title;
+  document.getElementById('demoPayAmount').innerText=Number(p.amount).toLocaleString('ru-RU')+' ₽';
+  document.getElementById('demoPayFrom').innerText=currentUser.name+(currentUser.username?' (@'+currentUser.username+')':'');
+  const btn=document.getElementById('demoPayButton'); btn.disabled=false; btn.innerText='Оплатить ⚡️';
+  document.getElementById('demoPayStatus').innerText='Нажмите «Оплатить», чтобы внести вклад.';
+  openModal('demoPaymentModal');
+}
+function executeDemoPayment(){
+  if(!pendingPayment) return;
+  const btn=document.getElementById('demoPayButton');
+  btn.disabled=true; btn.innerText='Обработка…';
+  document.getElementById('demoPayStatus').innerText='Проводим платёж…';
+  setTimeout(()=>completeDemoPayment(),900);
+}
+
+function completeDemoPayment(){
+  const p=pendingPayment;
+  pendingPayment=null;
+  if(!p) return;
+
+  closeModal('demoPaymentModal');
+  const contribution={
+    id:'demo_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
+    name:p.name||currentUser.name,
+    username:p.username||currentUser.username||null,
+    amount:Number(p.amount),
+    comment:p.comment||'',
+    secret:Boolean(p.secret),
+    color:p.color||currentUser.color,
+    photoUrl:p.username&&p.username!==currentUser.username
+      ? null
+      : currentUser.photoUrl,
+    ts:Date.now(),
+    demo:true
+  };
+
+  if(p.kind==='send'){
+    p.jar.contributors=p.jar.contributors||[];
+    p.jar.contributors.push({...contribution,secret:false});
+    closeModal('sendMoneyModal');
+    saveToStorage();
+    render();
+    alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку «'+p.jar.title+'».');
+  }else if(p.kind==='friendJarContribute'){
+    p.wish.contributors=p.wish.contributors||[];
+    p.wish.contributors.push(contribution);
+    closeModal('contributeModal');
+    saveToStorage();
+    render();
+    alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку «'+p.wish.title+'».');
+  }else{
+    p.wish.contributors=p.wish.contributors||[];
+    p.wish.contributors.push({...contribution,secret:Boolean(p.wish.isPrivate||p.secret)});
+    closeModal('contributeModal');
+    saveToStorage();
+    render();
+    if(activeDetailWishId===p.wish.id){
+      renderJarDetail(p.wish.id);
+      jarSplash(Math.floor(WN/2),4);
+      spawnBubbles(8,true);
+    }
+    alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку.');
+  }
+
+  if(tg&&tg.HapticFeedback){
+    tg.HapticFeedback.notificationOccurred('success');
+  }
+}
+
+// ==================== BLACKLIST ====================
+function normalizeBlacklistValue(v){
+  return String(v||'').trim().toLowerCase().replace(/^@+/,'');
+}
+function renderBlacklist(){
+  const c=document.getElementById('blacklistContainer');
+  if(blacklist.length===0){ c.innerHTML=`<p style="font-size:12px;color:var(--text-3)">Чёрный список пуст.</p>`; return; }
+  c.innerHTML='';
+  blacklist.forEach((item,i)=>{
+    const row=document.createElement('div');
+    row.style.cssText="display:flex;justify-content:space-between;align-items:center;background:#0a0a12;padding:10px 14px;border-radius:10px;margin-bottom:6px;font-size:13px;border:1px solid var(--border)";
+    row.innerHTML=`<span>🚫 ${esc(item)}</span><button class="btn-outline" style="padding:4px 10px;font-size:11px;color:var(--danger);border-color:rgba(255,68,102,.3)" onclick="removeFromBlacklist(${i})">Разблокировать</button>`;
+    c.appendChild(row);
+  });
+}
+function addToBlacklist(){
+  const input=document.getElementById('blacklistInput');
+  const v=input.value.trim();
+  if(!normalizeBlacklistValue(v)){ alertMsg('Введите имя или @username.'); return; }
+  if(blacklist.some(b=>normalizeBlacklistValue(b)===normalizeBlacklistValue(v))){ alertMsg('Уже в чёрном списке.'); return; }
+  blacklist.push(v);
+  input.value='';
+  saveToStorage();
+  renderBlacklist();
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+function removeFromBlacklist(i){
+  blacklist.splice(i,1);
+  saveToStorage();
+  renderBlacklist();
+}
+function isBlacklisted(values){
+  const list=blacklist.map(normalizeBlacklistValue).filter(Boolean);
+  return values.map(normalizeBlacklistValue).filter(Boolean).some(v=>list.includes(v));
+}
+
+// ==================== NAV & MODALS ====================
+function switchView(name,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  else if(name==='wishlist') document.getElementById('navWishlist').classList.add('active');
+  if(name!=='jar-detail') activeDetailWishId=null;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function openModal(id){
+  const modal=document.getElementById(id);
+  if(!modal) return;
+  modal.classList.add('open');
+  if(id==='addWishModal') updateWishTotalHint();
+}
+function closeModal(id){
+  const modal=document.getElementById(id);
+  if(!modal) return;
+  modal.classList.remove('open');
+  if(id==='contributeModal'){
+    document.getElementById('contributeSecretCheckbox').checked=false;
+    document.getElementById('privateContribWrap').style.display='flex';
+    activeContributeWishId=null;
+  }
+  if(id==='demoPaymentModal' && pendingPayment){
+    const btn=document.getElementById('demoPayButton');
+    if(!btn.disabled) pendingPayment=null;
+  }
+}
+
+function openContributeModal(wishId,kind='wish'){
+  activeContributeKind=kind;
+  activeContributeWishId=wishId;
+
+  const wish=kind==='friendJar'
+    ? friendJars.find(j=>j.id===wishId)
+    : wishes.find(w=>w.id===wishId);
+  if(!wish) return;
+
+  const target=kind==='friendJar' ? Number(wish.target)||0 : bankTarget(wish);
+  const saved=bankSum(wish);
+  const remaining=Math.max(0,target-saved);
+
+  const titleText=(kind==='friendJar'?'Банка друга: ':'Цель: ')+wish.title+' ('+Math.round(target).toLocaleString('ru-RU')+' ₽)';
+  document.getElementById('contributeWishTitle').innerText=titleText;
+
+  const hint=document.getElementById('contributeRemainingHint');
+  hint.style.display='block';
+  hint.classList.remove('over');
+  if(remaining>0){
+    hint.innerHTML='До цели осталось: <strong>'+Math.ceil(remaining).toLocaleString('ru-RU')+' ₽</strong>. Можно внести и больше — перебор тоже засчитается.';
+  }else{
+    hint.innerHTML='Цель уже достигнута 🏆 Можно докинуть сверху — всё пойдёт в банку.';
+  }
+
+  const fg=document.getElementById('contributeFriendGroup');
+  if(fg) fg.style.display=kind==='friendJar'?'none':'block';
+
+  const sel=document.getElementById('contributeFriendSelect');
+  if(sel){
+    sel.innerHTML='<option value="">От меня</option>'+
+      friends.map(f=>'<option value="'+esc(f.username)+'">@'+esc(f.username)+'</option>').join('');
+    sel.value='';
+  }
+
+  document.getElementById('contributeNameInput').value=currentUser.name;
+  document.getElementById('contributeAmountInput').value='';
+  document.getElementById('contributeCommentInput').value='';
+
+  const isPrivateJar=kind==='wish'&&wish.isPrivate;
+  const secretBox=document.getElementById('contributeSecretCheckbox');
+  const wrap=document.getElementById('privateContribWrap');
+  if(isPrivateJar){
+    secretBox.checked=true;
+    wrap.style.display='none';
+  }else{
+    secretBox.checked=false;
+    wrap.style.display='flex';
+  }
+
+  openModal('contributeModal');
+}
+
+function contributeFriendChanged(){
+  const sel=document.getElementById('contributeFriendSelect');
+  const input=document.getElementById('contributeNameInput');
+  const friend=friends.find(f=>f.username===sel.value);
+  input.value=friend?friend.name:currentUser.name;
+}
+
+function openContributeModalFromDetail(){
+  if(activeDetailWishId!==null) openContributeModal(activeDetailWishId,'wish');
+}
+
+function openInviteModal(){
+  const botLink='https://t.me/bankaGameplan_bot';
+  const text='Привет! Присоединяйся к BankaGameplan — давай копить вместе ⚡️';
+  const url='https://t.me/share/url?url='+encodeURIComponent(botLink)+'&text='+encodeURIComponent(text);
+  if(tg&&tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url,'_blank');
+}
+
+// ==================== SHARE LINKS ====================
+function b64urlEncode(str){
+  return btoa(unescape(encodeURIComponent(str)))
+    .replace(/\+/g,'-')
+    .replace(/\//g,'_')
+    .replace(/=+$/,'');
+}
+function b64urlDecode(value){
+  let s=String(value).replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4) s+='=';
+  return decodeURIComponent(escape(atob(s)));
+}
+function jarPayload(wish){
+  if(wish.isPrivate) return '';
+  const total=Math.min(MAX_BANK_TOTAL,Math.round(bankTarget(wish)));
+  return b64urlEncode(JSON.stringify({
+    v:2,
+    i:wish.id,
+    t:wish.title,
+    c:normalizeBankCategory(wish.category),
+    g:Math.round(Number(wish.price)),
+    f:Number(wish.feePercent)||0,
+    x:total,
+    o:currentUser.name,
+    u:currentUser.username||null,
+    uid:currentUser.id,
+    p:false
+  }));
+}
+function generateShareLink(wishId){
+  const wish=wishes.find(w=>w.id===wishId);
+  if(!wish||wish.isPrivate) return '';
+  return 'https://t.me/bankaGameplan_bot?startapp=J2_'+jarPayload(wish);
+}
+function updateShareLink(wishId){
+  const input=document.getElementById('shareLinkInput');
+  if(input) input.value=generateShareLink(wishId);
+}
+function copyText(value,successText){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(value)
+      .then(()=>alertMsg(successText))
+      .catch(()=>fallbackCopy(value,successText));
+  }else{
+    fallbackCopy(value,successText);
+  }
+}
+function fallbackCopy(value,successText){
+  const area=document.createElement('textarea');
+  area.value=value;
+  area.style.position='fixed';
+  area.style.opacity='0';
+  document.body.appendChild(area);
+  area.select();
+  try{
+    document.execCommand('copy');
+    alertMsg(successText);
+  }catch(e){
+    alertMsg(value);
+  }
+  area.remove();
+}
+function copyShareLink(){
+  if(activeDetailWishId===null) return;
+  const wish=wishes.find(w=>w.id===activeDetailWishId);
+  if(!wish) return;
+  if(wish.isPrivate){ alertMsg('Приватную банку нельзя отправить по ссылке.'); return; }
+  const link=generateShareLink(wish.id);
+  if(link) copyText(link,'Ссылка на банку скопирована');
+}
+function openShareInTelegram(){
+  if(activeDetailWishId===null) return;
+  const wish=wishes.find(w=>w.id===activeDetailWishId);
+  if(!wish) return;
+  if(wish.isPrivate){ alertMsg('Приватную банку нельзя отправить по ссылке.'); return; }
+  const link=generateShareLink(wish.id);
+  const shareUrl='https://t.me/share/url?url='+encodeURIComponent(link)+
+    '&text='+encodeURIComponent('Поддержи мою цель «'+wish.title+'» ⚡️');
+  if(tg&&tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+  else window.open(shareUrl,'_blank');
+}
+
+// Публичная банка импортируется только по J2_. Приватные банки не импортируются.
+function handleStartParam(){
+  let sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||null;
+  if(!sp){
+    try{
+      const q=new URLSearchParams(window.location.search);
+      sp=q.get('startapp')||q.get('tgWebAppStartParam');
+    }catch(e){}
+  }
+  if(!sp) return;
+
+  if(sp.startsWith('J1_')){
+    alertMsg('Эта ссылка устарела. Попросите владельца создать новую ссылку на банку.');
+    return;
+  }
+  if(!sp.startsWith('J2_')) return;
+
+  try{
+    const data=JSON.parse(b64urlDecode(sp.slice(3)));
+    if(!data||data.v!==2||!data.i||!data.t) throw new Error('bad payload');
+
+    if(data.p!==false){
+      alertMsg('Эта банка приватная и недоступна по ссылке.');
+      return;
+    }
+
+    // Своя банка: совпадает id И владелец — это я
+    const isMine = (data.uid && String(data.uid)===String(currentUser.id)) ||
+                   (data.u && currentUser.username && String(data.u).toLowerCase()===currentUser.username.toLowerCase());
+    const own=isMine ? wishes.find(w=>w.id===Number(data.i)) : null;
+    if(own){
+      if(own.isPrivate){ alertMsg('Эта банка приватная и недоступна по ссылке.'); return; }
+      openJarDetail(own.id);
+      return;
+    }
+    if(isMine){
+      alertMsg('Это ваша банка, но на этом устройстве её нет.');
+      return;
+    }
+
+    const rawPrice=Number(data.g);
+    const rawFee=Number(data.f||0);
+    if(!Number.isFinite(rawPrice)||rawPrice<100) throw new Error('invalid target');
+    if(!Number.isFinite(rawFee)||rawFee<0||rawFee>100) throw new Error('invalid fee');
+
+    const calculatedTarget=Math.round(rawPrice*(1+rawFee/100));
+    if(calculatedTarget>MAX_BANK_TOTAL){
+      alertMsg('Банка недоступна: её сумма превышает 100 000 ₽.');
+      return;
+    }
+
+    const ownerUsername=data.u?String(data.u):null;
+    const sourceId=Number(data.i);
+    let jar=friendJars.find(j=>
+      (j.sourceId===sourceId || (j.sourceId===undefined && j.id===sourceId)) &&
+      String(j.ownerUsername||'').toLowerCase()===String(ownerUsername||'').toLowerCase()
+    );
+
+    if(!jar){
+      jar={
+        id:newFriendJarId(),
+        sourceId,
+        title:String(data.t),
+        category:normalizeBankCategory(data.c),
+        target:calculatedTarget,
+        ownerName:String(data.o||'Друг'),
+        ownerUsername,
+        contributors:[],
+        isPrivate:false,
+        addedAt:Date.now()
+      };
+      friendJars.unshift(jar);
+    }else{
+      jar.sourceId=sourceId;
+      jar.title=String(data.t);
+      jar.category=normalizeBankCategory(data.c||jar.category);
+      jar.target=calculatedTarget;
+      jar.ownerName=String(data.o||jar.ownerName||'Друг');
+      jar.ownerUsername=ownerUsername||jar.ownerUsername;
+      jar.isPrivate=false;
+    }
+
+    if(ownerUsername&&!friends.some(f=>f.username.toLowerCase()===ownerUsername.toLowerCase())){
+      friends.push({
+        username:ownerUsername,
+        name:String(data.o||ownerUsername),
+        color:nextFriendColor(),
+        addedAt:Date.now()
+      });
+    }
+
+    saveToStorage();
+    render();
+    switchView('friends',document.getElementById('navFriends'));
+    openContributeModal(jar.id,'friendJar');
+    alertMsg('Банка «'+jar.title+'» добавлена.');
+  }catch(e){
+    alertMsg('Ссылка повреждена или устарела.');
+  }
+}
+
+// ==================== FORM HANDLERS ====================
+function handleAddNewWish(event){
+  event.preventDefault();
+
+  const title=document.getElementById('wishTitleInput').value.trim();
+  const category=normalizeBankCategory(document.getElementById('wishCategoryInput').value);
+  const price=Number(document.getElementById('wishPriceInput').value);
+  const feeRaw=document.getElementById('wishFeePercentInput').value;
+  const feePercent=feeRaw===''?0:Number(feeRaw);
+  const isPrivate=document.getElementById('wishPrivateCheckbox').checked;
+
+  if(!title){ alertMsg('Введите название банки.'); return; }
+  if(!BANK_CATEGORIES.includes(category)){ alertMsg('Выберите категорию: ДЛС, Игра, Пополнение или Другое.'); return; }
+  if(!Number.isFinite(price)||price<100){ alertMsg('Минимальная сумма банки — 100 ₽.'); return; }
+  if(price>MAX_BANK_TOTAL){ alertMsg('Максимальная сумма банки — 100 000 ₽.'); return; }
+  if(!Number.isFinite(feePercent)||feePercent<0||feePercent>100){ alertMsg('Комиссия должна быть от 0% до 100%.'); return; }
+
+  const totalTarget=price+(price*feePercent/100);
+  if(totalTarget>MAX_BANK_TOTAL){
+    alertMsg('Итоговая сумма банки с комиссией не должна превышать 100 000 ₽. Сейчас: '+Math.round(totalTarget).toLocaleString('ru-RU')+' ₽.');
+    return;
+  }
+
+  wishes.unshift({
+    id:newWishId(),
+    title,
+    category,
+    price,
+    feePercent,
+    isPrivate,
+    contributors:[],
+    createdAt:Date.now()
+  });
+  saveToStorage();
+  render();
+  closeModal('addWishModal');
+
+  document.getElementById('addWishForm').reset();
+  document.getElementById('wishFeePercentInput').value='3';
+  document.getElementById('wishCategoryInput').value='Игра';
+  document.getElementById('wishPrivateCheckbox').checked=false;
+  updateWishTotalHint();
+
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
+function handleContributeSubmit(event){
+  event.preventDefault();
+
+  const amount=Number(document.getElementById('contributeAmountInput').value);
+  const name=document.getElementById('contributeNameInput').value.trim();
+  const comment=document.getElementById('contributeCommentInput').value.trim();
+  const isFriendJar=activeContributeKind==='friendJar';
+  const friendSelect=document.getElementById('contributeFriendSelect');
+  const selectedUsername=(!isFriendJar&&friendSelect)?friendSelect.value:'';
+  const selectedFriend=selectedUsername?friends.find(f=>f.username===selectedUsername):null;
+
+  // Единственные ограничения суммы: от 50 до 100 000 ₽. Остаток до цели НЕ ограничивает вклад.
+  if(!Number.isFinite(amount)||amount<MIN_CONTRIB){
+    alertMsg('Минимальная сумма вклада — '+MIN_CONTRIB+' ₽.');
+    return;
+  }
+  if(amount>MAX_CONTRIB){
+    alertMsg('Максимальная сумма вклада — '+MAX_CONTRIB.toLocaleString('ru-RU')+' ₽.');
+    return;
+  }
+  if(!name){ alertMsg('Введите имя.'); return; }
+
+  if(isBlacklisted([name, selectedUsername])){
+    alertMsg('Этот пользователь находится в чёрном списке и не может сделать вклад.');
+    return;
+  }
+
+  const targetId=activeContributeWishId!==null ? activeContributeWishId : activeDetailWishId;
+  const wish=isFriendJar
+    ? friendJars.find(j=>j.id===targetId)
+    : wishes.find(w=>w.id===targetId);
+
+  if(!wish){ alertMsg('Банка не найдена.'); return; }
+  if(wish.isPrivate&&isFriendJar){ alertMsg('Приватная банка недоступна.'); return; }
+
+  let finalColor=selectedFriend?.color||currentUser.color;
+  const usedColors=(wish.contributors||[]).map(c=>c.color).filter(Boolean);
+  if(usedColors.includes(finalColor)){
+    const palette=['#00FF88','#00D9FF','#FF6B6B','#4ECDC4','#F9CA24','#F09326','#9B59B6','#E76F51'];
+    finalColor=palette.find(color=>!usedColors.includes(color))||finalColor;
+  }
+
+  const secret=Boolean(wish.isPrivate||document.getElementById('contributeSecretCheckbox').checked);
+
+  openDemoPayment({
+    kind:isFriendJar?'friendJarContribute':'ownWish',
+    wish,
+    title:'Банка «'+wish.title+'»',
+    amount,
+    name:selectedFriend?.name||name,
+    username:selectedFriend?.username||currentUser.username||null,
+    comment,
+    secret,
+    color:finalColor
+  });
+}
+
+// ==================== DELETE & DATA ====================
+async function deleteWish(wishId,event){
+  if(event) event.stopPropagation();
+  const wish=wishes.find(w=>w.id===wishId);
+  if(!wish) return;
+
+  const confirmed=await showDeleteConfirmation(wish,bankSum(wish));
+  if(!confirmed) return;
+
+  wishes=wishes.filter(w=>w.id!==wishId);
+  celebratedJars=celebratedJars.filter(id=>id!==wishId);
+  celebratedOver=celebratedOver.filter(id=>id!==wishId);
+  saveCelebrated();
+
+  if(activeDetailWishId===wishId){
+    activeDetailWishId=null;
+    switchView('wishlist',document.getElementById('navWishlist'));
+  }
+  saveToStorage();
+  render();
+
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+}
+
+function showDeleteConfirmation(wish,currentSum){
+  return new Promise(resolve=>{
+    const existing=document.getElementById('delete-confirm-modal');
+    if(existing) existing.remove();
+
+    const modal=document.createElement('div');
+    modal.id='delete-confirm-modal';
+    modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px';
+    modal.innerHTML=`
+      <div style="background:linear-gradient(180deg,#171720,#0d0d13);border:1px solid var(--border-hi);border-radius:22px;padding:24px;max-width:390px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7)">
+        <div style="width:54px;height:54px;border-radius:16px;background:rgba(255,68,102,.1);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px">🗑</div>
+        <div style="font-size:19px;font-weight:900;margin-bottom:7px">Удалить банку?</div>
+        <div style="font-size:14px;font-weight:700;color:var(--accent);margin-bottom:6px">«${esc(wish.title)}»</div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.5;margin-bottom:20px">
+          ${currentSum>0
+            ? `${(wish.contributors||[]).length} вкладов на сумму ${currentSum.toLocaleString('ru-RU')} ₽ будут удалены.`
+            : 'В этой банке пока нет вкладов.'}
+        </div>
+        <div style="display:flex;gap:10px">
+          <button id="delete-no" style="flex:1;background:#171720;color:var(--text);border:1px solid var(--border-hi);padding:13px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer">Отмена</button>
+          <button id="delete-yes" style="flex:1;background:var(--danger);color:#fff;border:none;padding:13px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer">Удалить</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const finish=value=>{
+      window.removeEventListener('keydown',escapeHandler);
+      modal.remove();
+      resolve(value);
+    };
+    const escapeHandler=e=>{ if(e.key==='Escape') finish(false); };
+
+    modal.querySelector('#delete-no').onclick=()=>finish(false);
+    modal.querySelector('#delete-yes').onclick=()=>finish(true);
+    modal.addEventListener('click',e=>{ if(e.target===modal) finish(false); });
+    window.addEventListener('keydown',escapeHandler);
+  });
+}
+
+function clearAllData(){
+  if(!confirm('Все банки, вклады, друзья и настройки списка будут удалены. Продолжить?')) return;
+
+  wishes=[];
+  blacklist=[];
+  friends=[];
+  friendJars=[];
+  celebratedJars=[];
+  celebratedOver=[];
+  activeDetailWishId=null;
+  activeContributeWishId=null;
+
+  saveCelebrated();
+  saveToStorage();
+  render();
+  switchView('wishlist',document.getElementById('navWishlist'));
+  alertMsg('Все данные удалены.');
+}
+
+function exportData(){
+  const exportObject={
+    version:2.2,
+    exportedAt:new Date().toISOString(),
+    limits:{
+      minContribution:MIN_CONTRIB,
+      maxContribution:MAX_CONTRIB,
+      maxBankTotal:MAX_BANK_TOTAL,
+      categories:BANK_CATEGORIES
+    },
+    wishes,
+    blacklist,
+    friends,
+    friendJars,
+    preferences:{ userColor:currentUser.color, background:bgAnim }
+  };
+  const blob=new Blob([JSON.stringify(exportObject,null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement('a');
+  anchor.href=url;
+  anchor.download='banka_gameplan_backup_v2_2.json';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// ==================== BACKGROUND ANIMATIONS ====================
+const bgCanvas=document.getElementById('bgCanvas');
+const bgCtx=bgCanvas.getContext('2d');
+let bgAnim=localStorage.getItem('gameplan_bg_anim')||'none';
+let bgW=0,bgH=0,bgDpr=1;
+let bgParticles=[];
+
+function bgResize(){
+  bgDpr=Math.min(2,window.devicePixelRatio||1);
+  bgW=window.innerWidth;
+  bgH=window.innerHeight;
+  bgCanvas.width=Math.round(bgW*bgDpr);
+  bgCanvas.height=Math.round(bgH*bgDpr);
+  bgCtx.setTransform(bgDpr,0,0,bgDpr,0,0);
+  initBgScene();
+}
+window.addEventListener('resize',bgResize);
+
+function markBgAnimSelected(){
+  document.querySelectorAll('.bg-anim-option').forEach(el=>{
+    el.classList.toggle('selected',el.dataset.anim===bgAnim);
+  });
+}
+function setBgAnim(name){
+  bgAnim=name;
+  localStorage.setItem('gameplan_bg_anim',name);
+  markBgAnimSelected();
+  initBgScene();
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+function initBgScene(){
+  bgParticles=[];
+  if(bgAnim==='none'||bgAnim==='aurora') return;
+  const count=bgAnim==='stars'
+    ? Math.max(65,Math.floor(bgW*bgH/8500))
+    : bgAnim==='confetti'
+      ? Math.max(35,Math.floor(bgW/12))
+      : Math.max(14,Math.floor(bgW/30));
+  for(let i=0;i<count;i++) bgParticles.push(newBgParticle(true));
+}
+function newBgParticle(anywhere){
+  if(bgAnim==='stars'){
+    return { x:Math.random()*bgW, y:Math.random()*bgH, r:.4+Math.random()*1.5, alpha:.2+Math.random()*.6, phase:Math.random()*Math.PI*2, speed:.5+Math.random()*1.8 };
+  }
+  if(bgAnim==='coins'){
+    return { x:Math.random()*bgW, y:anywhere?Math.random()*bgH:-30, r:7+Math.random()*7, vy:.6+Math.random()*1.2, phase:Math.random()*Math.PI*2, spin:Math.random()*Math.PI*2 };
+  }
+  if(bgAnim==='confetti'){
+    const colors=['#00FF88','#00D9FF','#FFD24A','#FF6B6B','#9B59B6'];
+    return { x:Math.random()*bgW, y:anywhere?Math.random()*bgH:-20, w:4+Math.random()*7, h:3+Math.random()*5, vy:.7+Math.random()*1.3, rotation:Math.random()*Math.PI*2, rotationSpeed:(Math.random()-.5)*.08, phase:Math.random()*Math.PI*2, color:colors[Math.floor(Math.random()*colors.length)] };
+  }
+  return { x:Math.random()*bgW, y:anywhere?Math.random()*bgH:-30, r:3+Math.random()*7, vy:.45+Math.random()*1.1, phase:Math.random()*Math.PI*2 };
+}
+function drawStars(time){
+  bgParticles.forEach(p=>{
+    const alpha=p.alpha*(.55+.45*Math.sin(time*p.speed+p.phase));
+    bgCtx.fillStyle=`rgba(255,255,255,${Math.max(.08,alpha)})`;
+    bgCtx.beginPath(); bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2); bgCtx.fill();
+  });
+}
+function drawCoins(time){
+  bgParticles.forEach((p,index)=>{
+    p.y+=p.vy; p.spin+=.045;
+    const x=p.x+Math.sin(time+p.phase)*16;
+    const rx=Math.max(1.5,p.r*Math.abs(Math.sin(p.spin)));
+    const gradient=bgCtx.createRadialGradient(x-rx*.3,p.y-p.r*.3,1,x,p.y,p.r*1.2);
+    gradient.addColorStop(0,'rgba(255,240,160,.65)');
+    gradient.addColorStop(.65,'rgba(255,190,50,.42)');
+    gradient.addColorStop(1,'rgba(130,80,10,.08)');
+    bgCtx.fillStyle=gradient;
+    bgCtx.beginPath(); bgCtx.ellipse(x,p.y,rx,p.r,0,0,Math.PI*2); bgCtx.fill();
+    bgCtx.strokeStyle='rgba(255,210,70,.45)'; bgCtx.lineWidth=1; bgCtx.stroke();
+    if(p.y>bgH+30) bgParticles[index]=newBgParticle(false);
+  });
+}
+function drawSlime(time){
+  bgParticles.forEach((p,index)=>{
+    p.y+=p.vy;
+    const x=p.x+Math.sin(time*1.2+p.phase)*9;
+    const gradient=bgCtx.createRadialGradient(x-p.r*.3,p.y-p.r*.3,1,x,p.y,p.r*1.8);
+    gradient.addColorStop(0,'rgba(170,255,205,.45)');
+    gradient.addColorStop(.45,'rgba(0,255,136,.28)');
+    gradient.addColorStop(1,'rgba(0,255,136,0)');
+    bgCtx.fillStyle=gradient;
+    bgCtx.beginPath(); bgCtx.ellipse(x,p.y,p.r,p.r*1.5,0,0,Math.PI*2); bgCtx.fill();
+    if(p.y>bgH+30) bgParticles[index]=newBgParticle(false);
+  });
+}
+function drawConfetti(time){
+  bgParticles.forEach((p,index)=>{
+    p.y+=p.vy; p.rotation+=p.rotationSpeed;
+    const x=p.x+Math.sin(time*1.5+p.phase)*14;
+    bgCtx.save();
+    bgCtx.translate(x,p.y); bgCtx.rotate(p.rotation);
+    bgCtx.globalAlpha=.5; bgCtx.fillStyle=p.color;
+    bgCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    bgCtx.restore();
+    if(p.y>bgH+20) bgParticles[index]=newBgParticle(false);
+  });
+  bgCtx.globalAlpha=1;
+}
+function drawAurora(time){
+  const bands=[
+    {color:[0,255,136],base:.26,amp:48,speed:.34,phase:0,alpha:.10},
+    {color:[0,217,255],base:.42,amp:62,speed:.25,phase:2.1,alpha:.08},
+    {color:[155,107,255],base:.58,amp:55,speed:.29,phase:4.1,alpha:.07}
+  ];
+  bands.forEach(band=>{
+    bgCtx.beginPath(); bgCtx.moveTo(0,bgH);
+    for(let x=0;x<=bgW;x+=12){
+      const y=bgH*band.base
+        +Math.sin(x*.009+time*band.speed+band.phase)*band.amp
+        +Math.sin(x*.022-time*band.speed*1.4)*band.amp*.35;
+      bgCtx.lineTo(x,y);
+    }
+    bgCtx.lineTo(bgW,bgH); bgCtx.closePath();
+    const [r,g,b]=band.color;
+    const gradient=bgCtx.createLinearGradient(0,bgH*band.base-band.amp,0,bgH);
+    gradient.addColorStop(0,`rgba(${r},${g},${b},${band.alpha*1.8})`);
+    gradient.addColorStop(.55,`rgba(${r},${g},${b},${band.alpha})`);
+    gradient.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    bgCtx.fillStyle=gradient; bgCtx.fill();
+  });
+}
+function bgLoop(timestamp){
+  requestAnimationFrame(bgLoop);
+  bgCtx.clearRect(0,0,bgW,bgH);
+  if(bgAnim==='none') return;
+  const time=timestamp/1000;
+  if(bgAnim==='stars') drawStars(time);
+  else if(bgAnim==='coins') drawCoins(time);
+  else if(bgAnim==='slime') drawSlime(time);
+  else if(bgAnim==='confetti') drawConfetti(time);
+  else if(bgAnim==='aurora') drawAurora(time);
+}
+
+// ==================== COMPLETION & FIREWORKS ====================
+const fwCanvas=document.getElementById('fireworksCanvas');
+const fwCtx=fwCanvas.getContext('2d');
+let fwActive=false, fwParticles=[], fwRockets=[], fwTimer=0;
+let celebratedJars=JSON.parse(localStorage.getItem('gameplan_celebrated'))||[];
+let celebratedOver=JSON.parse(localStorage.getItem('gameplan_celebrated_over'))||[];
+let congratsQueue=[];
+
+function saveCelebrated(){
+  localStorage.setItem('gameplan_celebrated',JSON.stringify(celebratedJars));
+  localStorage.setItem('gameplan_celebrated_over',JSON.stringify(celebratedOver));
+}
+function fwResize(){
+  const rect=fwCanvas.parentElement.getBoundingClientRect();
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  fwCanvas.width=Math.round(rect.width*dpr);
+  fwCanvas.height=Math.round(rect.height*dpr);
+  fwCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+const FIREWORK_COLORS=['#00FF88','#00D9FF','#FFD24A','#FF6B6B','#9B59B6','#FFFFFF'];
+let fwPalette=FIREWORK_COLORS;
+
+function launchFirework(width,height){
+  fwRockets.push({
+    x:width*(.15+Math.random()*.7),
+    y:height+10,
+    vy:-(7+Math.random()*3),
+    target:height*(.18+Math.random()*.32),
+    color:fwPalette[Math.floor(Math.random()*fwPalette.length)]
+  });
+}
+function explodeFirework(rocket){
+  const count=38+Math.floor(Math.random()*25);
+  for(let i=0;i<count;i++){
+    const angle=(i/count)*Math.PI*2+Math.random()*.16;
+    const speed=1.4+Math.random()*3.2;
+    fwParticles.push({ x:rocket.x, y:rocket.y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, life:1, decay:.01+Math.random()*.012, color:rocket.color, size:1+Math.random()*1.8 });
+  }
+}
+function fireworksLoop(){
+  requestAnimationFrame(fireworksLoop);
+  if(!fwActive) return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const width=fwCanvas.width/dpr, height=fwCanvas.height/dpr;
+  fwCtx.clearRect(0,0,width,height);
+
+  fwTimer--;
+  if(fwTimer<=0){ launchFirework(width,height); fwTimer=20+Math.floor(Math.random()*25); }
+
+  for(let i=fwRockets.length-1;i>=0;i--){
+    const rocket=fwRockets[i];
+    rocket.y+=rocket.vy; rocket.vy+=.055;
+    fwCtx.fillStyle=rocket.color;
+    fwCtx.beginPath(); fwCtx.arc(rocket.x,rocket.y,2.2,0,Math.PI*2); fwCtx.fill();
+    if(rocket.y<=rocket.target||rocket.vy>-1){ explodeFirework(rocket); fwRockets.splice(i,1); }
+  }
+  for(let i=fwParticles.length-1;i>=0;i--){
+    const p=fwParticles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vx*=.985; p.vy+=.045; p.life-=p.decay;
+    if(p.life<=0){ fwParticles.splice(i,1); continue; }
+    fwCtx.globalAlpha=p.life; fwCtx.fillStyle=p.color;
+    fwCtx.beginPath(); fwCtx.arc(p.x,p.y,p.size*p.life+.3,0,Math.PI*2); fwCtx.fill();
+  }
+  fwCtx.globalAlpha=1;
+}
+
+function checkJarCompletion(){
+  wishes.forEach(wish=>{
+    const target=bankTarget(wish);
+    const sum=bankSum(wish);
+    if(target<=0||!(wish.contributors||[]).length) return;
+
+    const isOver=sum>target+0.009;
+    const reached=sum>=target-0.009;
+    if(!reached) return;
+
+    if(isOver && !celebratedOver.includes(wish.id)){
+      celebratedOver.push(wish.id);
+      if(!celebratedJars.includes(wish.id)) celebratedJars.push(wish.id);
+      saveCelebrated();
+      queueCongrats({wish,target,sum,over:true});
+    }else if(!isOver && !celebratedJars.includes(wish.id)){
+      celebratedJars.push(wish.id);
+      saveCelebrated();
+      queueCongrats({wish,target,sum,over:false});
+    }
+  });
+}
+function queueCongrats(item){
+  congratsQueue.push(item);
+  if(!document.getElementById('congratsModal').classList.contains('open')) showNextCongrats();
+}
+function showNextCongrats(){
+  const item=congratsQueue.shift();
+  if(item) showCongrats(item.wish,item.target,item.sum,item.over);
+}
+function showCongrats(wish,target,sum,over){
+  const extra=Math.round(sum-target);
+  document.getElementById('congratsJarTitle').innerText='«'+wish.title+'»';
+  document.getElementById('congratsJarAmount').innerText=
+    'Собрано '+Math.round(sum).toLocaleString('ru-RU')+' ₽ при цели '+Math.round(target).toLocaleString('ru-RU')+' ₽';
+
+  if(over){
+    document.getElementById('congratsEmoji').innerText='🤑';
+    document.getElementById('congratsTitle').innerText='Ого! Ты собрал больше, чем надо!';
+    document.getElementById('congratsSubtitle').innerText=
+      'Перебор на '+extra.toLocaleString('ru-RU')+' ₽ ('+Math.round(sum/target*100)+'% от цели). Хватит на покупку и ещё останется ⚡️';
+    fwPalette=['#FFD24A','#FFB400','#FF9A2B','#FFFFFF','#00FF88'];
+  }else{
+    document.getElementById('congratsEmoji').innerText='🎉';
+    document.getElementById('congratsTitle').innerText='Банка закрыта!';
+    document.getElementById('congratsSubtitle').innerText='Цель достигнута на 100%! Можно идти за покупкой ⚡️';
+    fwPalette=FIREWORK_COLORS;
+  }
+
+  fwParticles=[]; fwRockets=[]; fwTimer=0;
+  openModal('congratsModal');
+  fwResize();
+  fwActive=true;
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+function closeCongrats(){
+  fwActive=false;
+  fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);
+  closeModal('congratsModal');
+  if(congratsQueue.length) setTimeout(showNextCongrats,300);
+}
+
+// ==================== SAFETY & UI EVENTS ====================
+document.querySelectorAll('.modal-overlay').forEach(overlay=>{
+  overlay.addEventListener('click',event=>{
+    if(event.target===overlay&&overlay.id!=='congratsModal') closeModal(overlay.id);
+  });
+});
+window.addEventListener('keydown',event=>{
+  if(event.key!=='Escape') return;
+  const opened=[...document.querySelectorAll('.modal-overlay.open')].pop();
+  if(opened&&opened.id!=='congratsModal') closeModal(opened.id);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&activeDetailWishId!==null){
+    const wish=wishes.find(w=>w.id===activeDetailWishId);
+    if(wish) renderJarDetail(wish.id);
+  }
+});
+window.addEventListener('storage',e=>{
+  if(e.key && e.key.startsWith('gameplan_')){
+    wishes=JSON.parse(localStorage.getItem('gameplan_wishes'))||[];
+    friendJars=JSON.parse(localStorage.getItem('gameplan_friend_jars'))||[];
+    friends=JSON.parse(localStorage.getItem('gameplan_friends'))||[];
+    blacklist=JSON.parse(localStorage.getItem('gameplan_blacklist'))||[];
+    render();
+  }
+});
+
+// ==================== INITIALISATION ====================
+saveToStorage();
+updateWishTotalHint();
+bgResize();
+markBgAnimSelected();
+requestAnimationFrame(bgLoop);
+requestAnimationFrame(fireworksLoop);
+render();
+handleStartParam();
+</script>
+</body>
+</html>
