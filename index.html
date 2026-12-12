@@ -784,10 +784,9 @@ if(userSubEl) userSubEl.innerText = tgUser?.username ? '@'+tgUser.username : 'Ga
 document.getElementById('profileName').innerText=currentUser.name;
 document.getElementById('profileId').innerText=currentUser.id;
 document.getElementById('userLiquidColorPicker').value=currentUser.color;
-
 // ==================== BACKEND (Supabase) ====================
 const SUPABASE_URL = 'https://awoefpgqyhcqonbubsvw.supabase.co';
-const SUPABASE_KEY = [redacted];
+const SUPABASE_KEY = ["sb_publishable_B61UsF_Pbz_uVOVqiEhOjA_3XOks213"];
 
 async function api(action, payload = {}) {
   const res = await fetch(SUPABASE_URL + '/functions/v1/banka', {
@@ -840,7 +839,6 @@ async function loadJars() {
     showToast('Не удалось загрузить банки с сервера');
   }
 }
-
 // ==================== STATE ====================
 let wishes = JSON.parse(localStorage.getItem('gameplan_wishes'))||[];
 let blacklist = JSON.parse(localStorage.getItem('gameplan_blacklist'))||[];
@@ -1572,6 +1570,7 @@ async function completeDemoPayment(){
     tg.HapticFeedback.notificationOccurred('success');
   }
 }
+
 // ==================== BLACKLIST ====================
 function normalizeBlacklistValue(v){
   return String(v||'').trim().toLowerCase().replace(/^@+/,'');
@@ -1942,6 +1941,64 @@ async function handleAddNewWish(event){
 
   if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
+
+function handleContributeSubmit(event){
+  event.preventDefault();
+
+  const amount=Number(document.getElementById('contributeAmountInput').value);
+  const name=document.getElementById('contributeNameInput').value.trim();
+  const comment=document.getElementById('contributeCommentInput').value.trim();
+  const isFriendJar=activeContributeKind==='friendJar';
+  const friendSelect=document.getElementById('contributeFriendSelect');
+  const selectedUsername=(!isFriendJar&&friendSelect)?friendSelect.value:'';
+  const selectedFriend=selectedUsername?friends.find(f=>f.username===selectedUsername):null;
+
+  // Единственные ограничения суммы: от 50 до 100 000 ₽. Остаток до цели НЕ ограничивает вклад.
+  if(!Number.isFinite(amount)||amount<MIN_CONTRIB){
+    alertMsg('Минимальная сумма вклада — '+MIN_CONTRIB+' ₽.');
+    return;
+  }
+  if(amount>MAX_CONTRIB){
+    alertMsg('Максимальная сумма вклада — '+MAX_CONTRIB.toLocaleString('ru-RU')+' ₽.');
+    return;
+  }
+  if(!name){ alertMsg('Введите имя.'); return; }
+
+  if(isBlacklisted([name, selectedUsername])){
+    alertMsg('Этот пользователь находится в чёрном списке и не может сделать вклад.');
+    return;
+  }
+
+  const targetId=activeContributeWishId!==null ? activeContributeWishId : activeDetailWishId;
+  const wish=isFriendJar
+    ? friendJars.find(j=>j.id===targetId)
+    : wishes.find(w=>w.id===targetId);
+
+  if(!wish){ alertMsg('Банка не найдена.'); return; }
+  if(wish.isPrivate&&isFriendJar){ alertMsg('Приватная банка недоступна.'); return; }
+
+  let finalColor=selectedFriend?.color||currentUser.color;
+  const usedColors=(wish.contributors||[]).map(c=>c.color).filter(Boolean);
+  if(usedColors.includes(finalColor)){
+    const palette=['#00FF88','#00D9FF','#FF6B6B','#4ECDC4','#F9CA24','#F09326','#9B59B6','#E76F51'];
+    finalColor=palette.find(color=>!usedColors.includes(color))||finalColor;
+  }
+
+  const secret=Boolean(wish.isPrivate||document.getElementById('contributeSecretCheckbox').checked);
+
+  openDemoPayment({
+    kind:isFriendJar?'friendJarContribute':'ownWish',
+    wish,
+    title:'Банка «'+wish.title+'»',
+    amount,
+    name:selectedFriend?.name||name,
+    username:selectedFriend?.username||currentUser.username||null,
+    comment,
+    secret,
+    color:finalColor
+  });
+}
+
 // ==================== DELETE & DATA ====================
 async function deleteWish(wishId,event){
   if(event) event.stopPropagation();
