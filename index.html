@@ -786,15 +786,12 @@ document.getElementById('profileId').innerText=currentUser.id;
 document.getElementById('userLiquidColorPicker').value=currentUser.color;
 // ==================== BACKEND (Supabase) ====================
 const SUPABASE_URL = 'https://awoefpgqyhcqonbubsvw.supabase.co';
-const SUPABASE_KEY = ["sb_publishable_B61UsF_Pbz_uVOVqiEhOjA_3XOks213"];
 
 async function api(action, payload = {}) {
   const res = await fetch(SUPABASE_URL + '/functions/v1/banka', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY,
       'x-init-data': (tg && tg.initData) || ''
     },
     body: JSON.stringify({ action, ...payload })
