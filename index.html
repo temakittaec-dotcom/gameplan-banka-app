@@ -675,6 +675,13 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
         <label class="form-label">Пожелание (необязательно)</label>
         <textarea id="contributeCommentInput" class="form-input" placeholder="На классную игру!"></textarea>
       </div>
+      <div class="form-group">
+        <label class="form-label">Цвет вашего вклада</label>
+        <div class="color-customizer" style="margin:0;padding:10px 12px">
+          <input type="color" id="contributeColorPicker" value="#00FF88">
+          <span style="font-size:12px;color:var(--text-2)">Ваша «жидкость» в банке будет этого цвета</span>
+        </div>
+      </div>
       <label class="checkbox-label violet" id="privateContribWrap">
         <input type="checkbox" id="contributeSecretCheckbox">
         <span>🔒 Приватный вклад (скрыть от других)</span>
@@ -818,8 +825,8 @@ function mapJar(j) {
       secret: !!c.is_secret,
       color: c.color || '#00FF88',
       ts: Date.parse(c.created_at) || 0,
-      username: null,
-      photoUrl: null
+      username: c.username || null,
+      photoUrl: c.photo_url || null
     })).sort((a, b) => a.ts - b.ts)
   };
 }
@@ -1154,10 +1161,11 @@ function renderJarDetail(wishId){
         `;
       } else {
         let avatarHTML;
+        const colorDotHTML=`<span style="position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:${col};border:2px solid var(--surface);z-index:2;box-shadow:0 0 6px ${col}"></span>`;
         if(c.photoUrl){
-          avatarHTML=`<div style="width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden"><img src="${esc(c.photoUrl)}" alt="A" style="width:100%;height:100%;object-fit:cover"></div>`;
+          avatarHTML=`<div style="position:relative;width:38px;height:38px;flex-shrink:0"><div style="width:38px;height:38px;border-radius:50%;overflow:hidden"><img src="${esc(c.photoUrl)}" alt="A" style="width:100%;height:100%;object-fit:cover"></div>${colorDotHTML}</div>`;
         } else {
-          avatarHTML=`<div style="width:38px;height:38px;border-radius:50%;background:${col};flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:14px">${c.name?esc(c.name.charAt(0)):'U'}</div>`;
+          avatarHTML=`<div style="position:relative;width:38px;height:38px;flex-shrink:0"><div style="width:38px;height:38px;border-radius:50%;background:${col};display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:14px">${c.name?esc(c.name.charAt(0)):'U'}</div>${colorDotHTML}</div>`;
         }
         row.innerHTML=`
           <div style="display:flex;align-items:flex-start;gap:12px;flex:1">
@@ -1365,7 +1373,7 @@ async function loadFriends(){
 }
 
 
-async function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
+function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
 async function handleAddFriendSubmit(event){
   event.preventDefault();
   const raw=normalizeUsername(document.getElementById('friendUsernameInput').value);
@@ -1744,6 +1752,8 @@ function openContributeModal(wishId,kind='wish'){
   document.getElementById('contributeNameInput').value=currentUser.name;
   document.getElementById('contributeAmountInput').value='';
   document.getElementById('contributeCommentInput').value='';
+  const contribColorPicker=document.getElementById('contributeColorPicker');
+  if(contribColorPicker) contribColorPicker.value=currentUser.color;
 
   const isPrivateJar=kind==='wish'&&wish.isPrivate;
   const secretBox=document.getElementById('contributeSecretCheckbox');
@@ -2056,12 +2066,17 @@ function handleContributeSubmit(event){
   if(!wish){ alertMsg('Банка не найдена.'); return; }
   if(wish.isPrivate&&isFriendJar){ alertMsg('Приватная банка недоступна.'); return; }
 
-  let finalColor=selectedFriend?.color||currentUser.color;
+  const contribPicker=document.getElementById('contributeColorPicker');
+  let finalColor=(contribPicker?contribPicker.value:null)||selectedFriend?.color||currentUser.color;
   const usedColors=(wish.contributors||[]).map(c=>c.color).filter(Boolean);
   if(usedColors.includes(finalColor)){
     const palette=['#00FF88','#00D9FF','#FF6B6B','#4ECDC4','#F9CA24','#F09326','#9B59B6','#E76F51'];
     finalColor=palette.find(color=>!usedColors.includes(color))||finalColor;
   }
+  currentUser.color=finalColor;
+  localStorage.setItem('gameplan_user_color', finalColor);
+  const mainColorPicker=document.getElementById('userLiquidColorPicker');
+  if(mainColorPicker) mainColorPicker.value=finalColor;
 
   const secret=Boolean(wish.isPrivate||document.getElementById('contributeSecretCheckbox').checked);
 
@@ -2548,9 +2563,33 @@ requestAnimationFrame(bgLoop);
 requestAnimationFrame(fireworksLoop);
 render();
 
-// Полная загрузка с сервера: банки, друзья, чёрный список
+async function loadFriendJars(){
+  try{
+    const data=await api('list_friend_jars');
+    const prev=friendJars;
+    friendJars=(data.jars||[]).map(j=>{
+      const old=prev.find(o=>o.sourceId===j.source_id && String(o.ownerUsername||'').toLowerCase()===String(j.owner_username||'').toLowerCase());
+      return {
+        id: old?old.id:newFriendJarId(),
+        sourceId: j.source_id,
+        title: j.title,
+        category: normalizeBankCategory(j.category),
+        target: Number(j.target)||0,
+        ownerName: j.owner_name||'Друг',
+        ownerUsername: j.owner_username||null,
+        contributors: old?(old.contributors||[]):[],
+        isPrivate: false,
+        addedAt: Date.parse(j.created_at)||Date.now()
+      };
+    });
+    saveToStorage();
+    render();
+  }catch(e){ console.warn('loadFriendJars:', e); }
+}
+
+// Полная загрузка с сервера: банки, друзья, чёрный список, банки друзей
 async function loadAllFromServer(){
-  await Promise.all([loadJars(), loadFriends(), loadBlacklist()]);
+  await Promise.all([loadJars(), loadFriends(), loadBlacklist(), loadFriendJars()]);
 }
 
 loadAllFromServer().then(() => handleStartParam());
