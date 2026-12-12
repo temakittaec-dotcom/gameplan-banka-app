@@ -304,6 +304,76 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
 .bg-anim-option.selected .bg-anim-name{color:var(--accent)}
 .bg-anim-option:active{transform:scale(.96)}
 
+/* Jar emotions */
+.jar-emotion{
+  position:absolute;top:6px;left:50%;transform:translateX(-50%);
+  font-size:30px;pointer-events:none;z-index:5;
+  animation:emotionFloat 3s ease-in-out infinite;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));
+  transition:opacity .4s;
+}
+@keyframes emotionFloat{
+  0%,100%{transform:translateX(-50%) translateY(0) scale(1)}
+  50%{transform:translateX(-50%) translateY(-6px) scale(1.08)}
+}
+.jar-emotion.happy{animation-duration:1.6s}
+.jar-emotion.excited{animation-duration:.9s}
+
+/* Theme picker */
+.theme-option{
+  flex:1;min-width:70px;height:64px;border-radius:12px;cursor:pointer;
+  border:2px solid var(--border);position:relative;overflow:hidden;
+  transition:all .2s;
+}
+.theme-option .theme-preview{
+  position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:6px;font-size:10px;font-weight:800;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+.theme-option.selected{
+  border-color:var(--accent);
+  box-shadow:0 0 14px rgba(0,255,136,.25);
+  transform:scale(1.04);
+}
+.theme-option:active{transform:scale(.96)}
+
+/* Themes */
+[data-theme="neon"]{
+  --bg:#07070a;--bg-2:#0b0b10;--surface:#101016;--surface-2:#161620;
+  --border:#1f1f2b;--border-hi:#2a2a3a;
+  --accent:#00FF88;--accent-2:#00D9FF;
+  --accent-soft:rgba(0,255,136,.12);
+  --danger:#FF4466;--warn:#FFB400;--violet:#9B6BFF;--gold:#FFD24A;
+}
+[data-theme="sunset"]{
+  --bg:#0d0805;--bg-2:#140d08;--surface:#1a110a;--surface-2:#221610;
+  --border:#2b1f16;--border-hi:#3d2c1e;
+  --accent:#FF9A3D;--accent-2:#FF5E7A;
+  --accent-soft:rgba(255,154,61,.12);
+  --danger:#FF4466;--warn:#FFD24A;--violet:#C77DFF;--gold:#FFE066;
+}
+[data-theme="ocean"]{
+  --bg:#040a0f;--bg-2:#071018;--surface:#0a141d;--surface-2:#0f1c28;
+  --border:#16242f;--border-hi:#1f3342;
+  --accent:#00D9FF;--accent-2:#00FF88;
+  --accent-soft:rgba(0,217,255,.12);
+  --danger:#FF4466;--warn:#FFB400;--violet:#9B6BFF;--gold:#FFD24A;
+}
+[data-theme="sakura"]{
+  --bg:#0f060a;--bg-2:#150a10;--surface:#1c0e15;--surface-2:#251119;
+  --border:#2e1a22;--border-hi:#42242f;
+  --accent:#FF6B9D;--accent-2:#C77DFF;
+  --accent-soft:rgba(255,107,157,.12);
+  --danger:#FF4466;--warn:#FFB400;--violet:#9B6BFF;--gold:#FFD24A;
+}
+[data-theme="gold"]{
+  --bg:#0a0802;--bg-2:#100d05;--surface:#161205;--surface-2:#1e1808;
+  --border:#2b2410;--border-hi:#3d3318;
+  --accent:#FFD24A;--accent-2:#FF9A3D;
+  --accent-soft:rgba(255,210,74,.12);
+  --danger:#FF4466;--warn:#FFB400;--violet:#C77DFF;--gold:#FFE066;
+}
+
 #congratsModal{align-items:center}
 #congratsModal .modal-sheet{text-align:center;position:relative;border-radius:24px;max-width:420px;margin:0 16px;animation:popIn .5s cubic-bezier(.16,1,.3,1)}
 @keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
@@ -319,6 +389,51 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
 .pay-warn{background:rgba(255,180,0,.08);border:1px dashed rgba(255,180,0,.45);border-radius:12px;padding:12px 14px;text-align:center;margin-top:14px}
 .pay-warn .pay-warn-title{font-size:12px;font-weight:800;color:var(--warn)}
 .pay-warn .pay-warn-sub{font-size:11px;color:var(--text-2);margin-top:4px}
+
+/* Jar skins, face and savings analytics */
+.jar-skin-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.jar-skin-option{position:relative;display:flex;align-items:center;gap:10px;min-height:76px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:13px;cursor:pointer;text-align:left;transition:.2s;overflow:hidden}
+.jar-skin-option:hover{border-color:var(--border-hi);transform:translateY(-1px)}
+.jar-skin-option.selected{border-color:var(--accent);background:linear-gradient(135deg,var(--accent-soft),var(--surface-2));box-shadow:0 0 15px rgba(0,255,136,.12)}
+.jar-skin-option.locked{cursor:not-allowed;opacity:.62;filter:saturate(.55)}
+.jar-skin-option.locked:hover{transform:none}
+.skin-mini-jar{--skin-color:#00ff88;position:relative;width:31px;height:42px;flex:0 0 31px;border:2px solid color-mix(in srgb,var(--skin-color),white 32%);border-radius:8px 8px 10px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--skin-color),transparent 78%),color-mix(in srgb,var(--skin-color),transparent 42%));box-shadow:inset 4px 0 5px rgba(255,255,255,.15),0 3px 8px rgba(0,0,0,.24)}
+.skin-mini-jar:before{content:'';position:absolute;left:7px;right:7px;top:-7px;height:7px;border-radius:3px 3px 1px 1px;background:var(--skin-color);border:1px solid rgba(255,255,255,.3)}
+.skin-mini-jar:after{content:'';position:absolute;left:7px;right:7px;top:18px;height:2px;border-radius:50%;background:var(--skin-color);box-shadow:0 1px 5px var(--skin-color)}
+.jar-skin-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.jar-skin-name{font-size:12px;font-weight:850;color:var(--text)}
+.jar-skin-desc{font-size:10px;line-height:1.35;color:var(--text-2)}
+.jar-skin-lock{position:absolute;right:7px;top:6px;font-size:8px;font-weight:900;letter-spacing:.5px;color:var(--text-3)}
+.jar-skin-help{font-size:11px;color:var(--text-3);line-height:1.45;margin-top:9px}
+.jar-mood-label{font-size:12px;color:var(--text-2);font-weight:700;margin:0 auto 4px;min-height:18px;letter-spacing:.1px}
+.jar-skin-label{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.035);color:var(--text-2);font-size:10px;font-weight:800;letter-spacing:.35px;text-transform:uppercase}
+.skin-dot{width:7px;height:7px;border-radius:50%;background:var(--skin-color);box-shadow:0 0 8px var(--skin-color)}
+.settings-analytics{padding:18px;margin-bottom:20px}
+.analytics-top{display:flex;align-items:center;gap:16px}
+.analytics-donut{position:relative;width:138px;height:138px;flex:0 0 138px}
+.analytics-donut svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.analytics-donut .donut-track{stroke:rgba(255,255,255,.08);stroke-width:11;fill:none}
+.analytics-donut .donut-value{stroke:url(#savingsGradient);stroke-width:11;stroke-linecap:round;fill:none;transition:stroke-dasharray .6s ease}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut-center strong{font-size:20px;font-weight:900;letter-spacing:-.5px}
+.donut-center span{font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+.analytics-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:11px}
+.analytics-legend-row{display:flex;align-items:flex-start;gap:8px;font-size:11px;color:var(--text-2);line-height:1.3}
+.analytics-legend-row .legend-dot{width:8px;height:8px;border-radius:50%;margin-top:2px;flex-shrink:0}
+.analytics-legend-row strong{display:block;color:var(--text);font-size:13px;margin-top:2px}
+.analytics-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06)}
+.analytics-kpi{min-width:0;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.04);border-radius:11px;padding:10px 8px}
+.analytics-kpi strong{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.analytics-kpi span{display:block;color:var(--text-3);font-size:9px;margin-top:4px;line-height:1.25}
+.chart-section-title{font-size:11px;color:var(--text-2);font-weight:800;text-transform:uppercase;letter-spacing:.75px;margin:18px 0 10px}
+.goal-chart-list{display:flex;flex-direction:column;gap:11px}
+.goal-chart-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center}
+.goal-chart-name{font-size:11px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal-chart-value{font-size:10px;color:var(--text-2);font-weight:700;white-space:nowrap}
+.goal-chart-track{grid-column:1/-1;height:7px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.goal-chart-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-2),var(--accent));box-shadow:0 0 10px rgba(0,255,136,.28);transition:width .6s ease}
+.analytics-empty{padding:15px 12px;text-align:center;border:1px dashed var(--border-hi);border-radius:13px;color:var(--text-3);font-size:12px;line-height:1.5}
+@media(max-width:360px){.analytics-top{gap:10px}.analytics-donut{width:118px;height:118px;flex-basis:118px}.analytics-kpi{padding:8px 6px}.analytics-kpi strong{font-size:13px}}
 </style>
 </head>
 <body>
@@ -365,6 +480,8 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
       <div class="jar-container">
         <canvas id="jarCanvas"></canvas>
       </div>
+      <div class="jar-mood-label" id="jarMoodLabel">Банка ждёт первый вклад</div>
+      <div id="detailJarSkin" class="jar-skin-label"><span class="skin-dot"></span>Стекло</div>
 
       <div id="jarPercentText" style="font-size:26px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-top:12px">0%</div>
       <div id="jarAmountText" style="font-size:13px;color:var(--text-2);margin-bottom:14px">Собрано 0 ₽ из 0 ₽</div>
@@ -422,6 +539,9 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
       <p style="color:var(--text-2);font-size:13px">Telegram ID: <span id="profileId">12345678</span></p>
     </div>
 
+    <div class="section-header" style="margin-top:24px"><div class="section-title">Статистика накоплений</div></div>
+    <div class="stats-card settings-analytics" id="settingsStatsContent"></div>
+
     <div class="section-header" style="margin-top:24px"><div class="section-title">Чёрный список</div></div>
     <div class="stats-card" style="margin-bottom:20px;padding:16px">
       <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.5">Пользователи из чёрного списка не смогут делать вклады в ваши банки.</p>
@@ -442,6 +562,28 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
         <div class="bg-anim-option" data-anim="stars" onclick="setBgAnim('stars')"><span class="bg-anim-emoji">✨</span><span class="bg-anim-name">Звёзды</span></div>
         <div class="bg-anim-option" data-anim="aurora" onclick="setBgAnim('aurora')"><span class="bg-anim-emoji">🌌</span><span class="bg-anim-name">Сияние</span></div>
         <div class="bg-anim-option" data-anim="confetti" onclick="setBgAnim('confetti')"><span class="bg-anim-emoji">🎊</span><span class="bg-anim-name">Конфетти</span></div>
+      </div>
+    </div>
+
+    <div class="section-header" style="margin-top:24px"><div class="section-title">Тема оформления</div></div>
+    <div class="stats-card" style="margin-bottom:20px;padding:16px">
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.5">Выбери цветовую схему приложения.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap" id="themeOptions">
+        <div class="theme-option" data-theme="neon" onclick="setTheme('neon')" style="background:linear-gradient(135deg,#07070a 40%,#00FF88)">
+          <div class="theme-preview">Неон</div>
+        </div>
+        <div class="theme-option" data-theme="sunset" onclick="setTheme('sunset')" style="background:linear-gradient(135deg,#0d0805 40%,#FF9A3D)">
+          <div class="theme-preview">Закат</div>
+        </div>
+        <div class="theme-option" data-theme="ocean" onclick="setTheme('ocean')" style="background:linear-gradient(135deg,#040a0f 40%,#00D9FF)">
+          <div class="theme-preview">Океан</div>
+        </div>
+        <div class="theme-option" data-theme="sakura" onclick="setTheme('sakura')" style="background:linear-gradient(135deg,#0f060a 40%,#FF6B9D)">
+          <div class="theme-preview">Сакура</div>
+        </div>
+        <div class="theme-option" data-theme="gold" onclick="setTheme('gold')" style="background:linear-gradient(135deg,#0a0802 40%,#FFD24A)">
+          <div class="theme-preview">Золото</div>
+        </div>
       </div>
     </div>
 
@@ -485,6 +627,11 @@ select.form-input{appearance:none;background-image:url("data:image/svg+xml;utf8,
           <option value="Пополнение">Пополнение</option>
           <option value="Другое">Другое</option>
         </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Скин банки</label>
+        <div class="jar-skin-picker" id="jarSkinOptions"></div>
+        <div class="jar-skin-help">Выбери оформление сейчас или открой новые скины за действия: первые вклады, приглашения друзей и достижение целей.</div>
       </div>
       <div class="form-group">
         <label class="form-label">Стоимость банки (₽) · максимум 100 000</label>
@@ -638,11 +785,121 @@ document.getElementById('profileName').innerText=currentUser.name;
 document.getElementById('profileId').innerText=currentUser.id;
 document.getElementById('userLiquidColorPicker').value=currentUser.color;
 
+// ==================== BACKEND (Supabase) ====================
+const SUPABASE_URL = 'https://awoefpgqyhcqonbubsvw.supabase.co';
+const SUPABASE_KEY = [redacted];
+
+async function api(action, payload = {}) {
+  const res = await fetch(SUPABASE_URL + '/functions/v1/banka', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_KEY,
+      'x-init-data': (tg && tg.initData) || ''
+    },
+    body: JSON.stringify({ action, ...payload })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(data.error || 'Ошибка сервера');
+  return data;
+}
+
+// Приводим банку из базы к формату, который уже понимает интерфейс
+function mapJar(j) {
+  return {
+    id: j.id,
+    title: j.title,
+    category: normalizeBankCategory(j.category),
+    price: Number(j.price),
+    feePercent: Number(j.fee_percent),
+    skinId: j.skin_id,
+    isPrivate: !!j.is_private,
+    contributors: (j.contributions || []).map(c => ({
+      name: c.name,
+      amount: Number(c.amount),
+      comment: c.comment || '',
+      secret: !!c.is_secret,
+      color: c.color || '#00FF88',
+      ts: Date.parse(c.created_at) || 0,
+      username: null,
+      photoUrl: null
+    })).sort((a, b) => a.ts - b.ts)
+  };
+}
+
+// Если сервер недоступен, остаются сохранённые банки из localStorage
+async function loadJars() {
+  try {
+    const data = await api('list_jars');
+    wishes = data.jars.map(mapJar);
+    saveToStorage();
+    render();
+  } catch (e) {
+    console.warn('loadJars:', e);
+    showToast('Не удалось загрузить банки с сервера');
+  }
+}
+
 // ==================== STATE ====================
 let wishes = JSON.parse(localStorage.getItem('gameplan_wishes'))||[];
 let blacklist = JSON.parse(localStorage.getItem('gameplan_blacklist'))||[];
 let friends = JSON.parse(localStorage.getItem('gameplan_friends'))||[];
 let friendJars = JSON.parse(localStorage.getItem('gameplan_friend_jars'))||[];
+let unlockedJarSkins = new Set(JSON.parse(localStorage.getItem('gameplan_jar_skin_unlocks'))||['classic']);
+if(!unlockedJarSkins.has('classic')) unlockedJarSkins.add('classic');
+let createdJarCount = Number(localStorage.getItem('gameplan_jar_created_count')) || wishes.length;
+let selectedNewJarSkin = 'classic';
+let activeJarSkin = 'classic';
+let jarFacePercent = 0;
+
+// ==================== JAR SKINS ====================
+const JAR_SKINS = [
+  {id:'classic',name:'Стекло',color:'#69E6C1',desc:'Лаконичная классика',unlock:'Доступен сразу'},
+  {id:'galaxy',name:'Космос',color:'#9B6BFF',desc:'Звёздные блики',unlock:'Добавь первого друга'},
+  {id:'slime',name:'Жижа',color:'#7CFF65',desc:'Салатовый глянец',unlock:'Сделай первый вклад'},
+  {id:'gold',name:'Золото',color:'#FFD24A',desc:'За закрытую цель',unlock:'Накопи 100% любой цели'},
+  {id:'sakura',name:'Сакура',color:'#FF78B7',desc:'Лепестки на стекле',unlock:'Создай 3 банки'},
+  {id:'lava',name:'Лава',color:'#FF653D',desc:'Жаркий перелив',unlock:'Собери 120% любой цели'}
+];
+function jarSkin(id){ return JAR_SKINS.find(x=>x.id===id)||JAR_SKINS[0]; }
+function persistJarSkins(){ localStorage.setItem('gameplan_jar_skin_unlocks',JSON.stringify([...unlockedJarSkins])); }
+function showToast(message){
+  let toast=document.getElementById('gameToast');
+  if(!toast){ toast=document.createElement('div'); toast.id='gameToast'; toast.style.cssText='position:fixed;left:50%;bottom:86px;z-index:1500;transform:translate(-50%,16px);opacity:0;pointer-events:none;max-width:calc(100vw - 36px);padding:11px 15px;border-radius:12px;background:#171720;border:1px solid var(--accent);box-shadow:0 8px 30px rgba(0,0,0,.45);color:var(--text);font-size:12px;font-weight:800;text-align:center;transition:all .25s ease'; document.body.appendChild(toast); }
+  toast.textContent=message; toast.style.opacity='1'; toast.style.transform='translate(-50%,0)';
+  clearTimeout(toast._timer); toast._timer=setTimeout(()=>{toast.style.opacity='0';toast.style.transform='translate(-50%,16px)';},2800);
+}
+function unlockJarSkin(id,silent=false){
+  if(unlockedJarSkins.has(id)) return false;
+  unlockedJarSkins.add(id); persistJarSkins(); renderJarSkinPicker();
+  if(!silent){ const skin=jarSkin(id); showToast('Новый скин банки: «'+skin.name+'» — теперь можно выбрать при создании'); }
+  return true;
+}
+function renderJarSkinPicker(){
+  const holder=document.getElementById('jarSkinOptions'); if(!holder) return;
+  if(!unlockedJarSkins.has(selectedNewJarSkin)) selectedNewJarSkin='classic';
+  holder.innerHTML=JAR_SKINS.map(skin=>{
+    const unlocked=unlockedJarSkins.has(skin.id), selected=selectedNewJarSkin===skin.id;
+    return `<button type="button" class="jar-skin-option ${selected?'selected':''} ${unlocked?'':'locked'}" ${unlocked?`onclick="selectJarSkin('${skin.id}')"`:'aria-disabled="true"'}>
+      ${unlocked?'':'<span class="jar-skin-lock">ЗАКРЫТ</span>'}
+      <span class="skin-mini-jar" style="--skin-color:${skin.color}"></span>
+      <span class="jar-skin-copy"><span class="jar-skin-name">${skin.name}</span><span class="jar-skin-desc">${unlocked?skin.desc:skin.unlock}</span></span>
+    </button>`;
+  }).join('');
+}
+function selectJarSkin(id){
+  if(!unlockedJarSkins.has(id)) return;
+  selectedNewJarSkin=id; renderJarSkinPicker();
+  if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+}
+function syncSkinUnlocksFromHistory(){
+  if(friends.length) unlockJarSkin('galaxy',true);
+  if(wishes.some(w=>(w.contributors||[]).length)) unlockJarSkin('slime',true);
+  if(wishes.some(w=>bankTarget(w)>0&&bankSum(w)>=bankTarget(w))) unlockJarSkin('gold',true);
+  if(wishes.some(w=>bankTarget(w)>0&&bankSum(w)>=bankTarget(w)*1.2)) unlockJarSkin('lava',true);
+  if(createdJarCount>=3) unlockJarSkin('sakura',true);
+}
 
 // ==================== LIMITS & CATEGORIES ====================
 const MIN_CONTRIB = 50;
@@ -700,6 +957,8 @@ function saveToStorage(){
   localStorage.setItem('gameplan_blacklist', JSON.stringify(blacklist));
   localStorage.setItem('gameplan_friends', JSON.stringify(friends));
   localStorage.setItem('gameplan_friend_jars', JSON.stringify(friendJars));
+  persistJarSkins();
+  localStorage.setItem('gameplan_jar_created_count', String(createdJarCount));
 }
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -747,7 +1006,7 @@ function showColorConflictError(){
 
 // ==================== RENDER ====================
 function render(){
-  renderWishlist(); renderStats(); renderFriends(); renderFriendJars();
+  renderWishlist(); renderStats(); renderSettingsStats(); renderJarSkinPicker(); renderFriends(); renderFriendJars();
   renderFriendsActivity(); renderBlacklist();
   if(activeDetailWishId!==null) renderJarDetail(activeDetailWishId);
   checkJarCompletion();
@@ -763,6 +1022,42 @@ function renderStats(){
   const p=totalGoal>0?Math.min(100,Math.round(totalSaved/totalGoal*100)):0;
   document.getElementById('totalProgressPercent').innerText=p+'%';
 }
+function renderSettingsStats(){
+  const holder=document.getElementById('settingsStatsContent'); if(!holder) return;
+  const totalSaved=wishes.reduce((sum,w)=>sum+bankSum(w),0);
+  const totalGoal=wishes.reduce((sum,w)=>sum+bankTarget(w),0);
+  const remaining=Math.max(0,totalGoal-totalSaved);
+  const ratio=totalGoal>0?Math.min(1,totalSaved/totalGoal):0;
+  const circumference=2*Math.PI*48;
+  const savedArc=circumference*ratio;
+  const depositCount=wishes.reduce((n,w)=>n+(w.contributors||[]).length,0);
+  const recentSince=Date.now()-30*24*60*60*1000;
+  const monthSaved=wishes.reduce((sum,w)=>sum+(w.contributors||[]).reduce((x,c)=>x+((Number(c.ts)||0)>=recentSince?Number(c.amount)||0:0),0),0);
+  const average=wishes.length?Math.round(wishes.reduce((sum,w)=>sum+(bankTarget(w)>0?Math.min(100,bankSum(w)/bankTarget(w)*100):0),0)/wishes.length):0;
+  const rows=wishes.slice().sort((a,b)=>(bankSum(b)/Math.max(1,bankTarget(b)))-(bankSum(a)/Math.max(1,bankTarget(a)))).slice(0,5);
+  const money=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+  holder.innerHTML=`
+    <div class="stats-title">Твоя копилка в цифрах</div>
+    <div class="analytics-top">
+      <div class="analytics-donut" role="img" aria-label="Накоплено ${Math.round(ratio*100)} процентов от общей цели">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="savingsGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--accent-2)"/><stop offset="100%" stop-color="var(--accent)"/></linearGradient></defs><circle class="donut-track" cx="60" cy="60" r="48"/><circle class="donut-value" cx="60" cy="60" r="48" stroke-dasharray="${savedArc} ${circumference-savedArc}"/></svg>
+        <div class="donut-center"><strong>${Math.round(ratio*100)}%</strong><span>собрано</span></div>
+      </div>
+      <div class="analytics-legend">
+        <div class="analytics-legend-row"><i class="legend-dot" style="background:var(--accent);box-shadow:0 0 9px var(--accent)"></i><div>Уже накоплено<strong>${money(totalSaved)}</strong></div></div>
+        <div class="analytics-legend-row"><i class="legend-dot" style="background:rgba(255,255,255,.2)"></i><div>Осталось до целей<strong>${money(remaining)}</strong></div></div>
+        <div class="analytics-legend-row"><i class="legend-dot" style="background:var(--accent-2)"></i><div>Общая цель<strong>${money(totalGoal)}</strong></div></div>
+      </div>
+    </div>
+    <div class="analytics-kpis">
+      <div class="analytics-kpi"><strong>${wishes.length}</strong><span>активных банок</span></div>
+      <div class="analytics-kpi"><strong>${depositCount}</strong><span>всего вкладов</span></div>
+      <div class="analytics-kpi"><strong>${money(monthSaved)}</strong><span>за последние 30 дней</span></div>
+    </div>
+    ${rows.length?`<div class="chart-section-title">Прогресс по банкам <span style="float:right;color:var(--text-3);font-weight:600;text-transform:none;letter-spacing:0">ср. ${average}%</span></div><div class="goal-chart-list">${rows.map(w=>{const target=bankTarget(w),sum=bankSum(w),pct=target>0?Math.min(100,Math.round(sum/target*100)):0;return `<div class="goal-chart-row"><span class="goal-chart-name">${esc(w.title)}</span><span class="goal-chart-value">${pct}% · ${money(sum)}</span><div class="goal-chart-track"><div class="goal-chart-fill" style="width:${pct}%"></div></div></div>`;}).join('')}</div>`:`<div class="chart-section-title">Прогресс по банкам</div><div class="analytics-empty">Создай первую банку — здесь появится диаграмма прогресса и статистика накоплений.</div>`}
+  `;
+}
+
 function renderWishlist(){
   const c=document.getElementById('wishlistContainer');
   if(wishes.length===0){
@@ -785,6 +1080,7 @@ function renderWishlist(){
       <div class="wish-top">
         <div class="wish-info">
           <span class="wish-category">${esc(w.category)}</span>
+          <span class="jar-skin-label" style="margin:0 0 7px 5px;vertical-align:middle"><i class="skin-dot" style="--skin-color:${jarSkin(w.skinId).color}"></i>${jarSkin(w.skinId).name}</span>
           <h3>${esc(w.title)}${w.isPrivate?'<span class="badge-private">🔒 Приватная</span>':''}${isOver?'<span class="badge-overfill">🏆 Перебор</span>':''}</h3>
         </div>
         <div class="wish-price-block">
@@ -829,10 +1125,15 @@ function renderJarDetail(wishId){
   const w=wishes.find(x=>x.id===wishId); if(!w) return;
   document.getElementById('detailWishTitle').innerHTML=esc(w.title)+(w.isPrivate?'<span class="badge-private" style="vertical-align:middle;margin-left:8px">🔒 Приватная</span>':'');
   document.getElementById('detailWishCategory').innerText=w.category;
+  activeJarSkin=JAR_SKINS.some(x=>x.id===w.skinId)?w.skinId:'classic';
+  const skin=jarSkin(activeJarSkin);
+  const skinBadge=document.getElementById('detailJarSkin');
+  skinBadge.innerHTML='<span class="skin-dot" style="--skin-color:'+skin.color+'"></span>'+esc(skin.name);
   const sum=bankSum(w);
   const target=bankTarget(w);
   const rawPct = target>0 ? Math.round(sum/target*100) : 0;
   document.getElementById('jarPercentText').innerText=rawPct+'%';
+  updateJarMood(rawPct, sum);
   document.getElementById('jarAmountText').innerText=`Собрано ${sum.toLocaleString('ru-RU')} ₽ из ${target.toLocaleString('ru-RU')} ₽`;
   updateJarLiquid(w.contributors||[], Math.min(100, rawPct));
 
@@ -927,10 +1228,69 @@ function jarStep(){
     if(b.y<=surfBaseY()+waves[idx].y+b.r){ waves[idx].v+=.22+b.r*.08; bubbleList.splice(i,1); }
   }
 }
+function jarSkinPalette(id){
+  const palettes={
+    classic:{glassTop:'rgba(112,255,220,.11)',glassBottom:'rgba(31,194,157,.045)',cap:['#555b62','#b8d6cf','#687a78','#c5fff0','#405b56'],rim:'rgba(171,255,232,.62)'},
+    galaxy:{glassTop:'rgba(155,107,255,.28)',glassBottom:'rgba(64,34,132,.09)',cap:['#30244e','#b997ff','#5c438b','#d5c4ff','#352653'],rim:'rgba(194,164,255,.78)'},
+    slime:{glassTop:'rgba(125,255,91,.22)',glassBottom:'rgba(34,135,43,.08)',cap:['#31522e','#b9ff7b','#5d9b37','#d3ff9e','#345f2f'],rim:'rgba(181,255,117,.8)'},
+    gold:{glassTop:'rgba(255,210,74,.25)',glassBottom:'rgba(163,101,16,.08)',cap:['#72501b','#ffe27a','#a97725','#fff1ad','#705017'],rim:'rgba(255,224,120,.85)'},
+    sakura:{glassTop:'rgba(255,120,183,.22)',glassBottom:'rgba(151,49,109,.07)',cap:['#71354f','#ffb5d2','#a75979','#ffe0ec','#753851'],rim:'rgba(255,174,210,.83)'},
+    lava:{glassTop:'rgba(255,101,61,.24)',glassBottom:'rgba(105,26,20,.11)',cap:['#55271f','#ff9a51','#8f3925','#ffd070','#56231c'],rim:'rgba(255,136,73,.85)'}
+  };
+  return palettes[id]||palettes.classic;
+}
+function drawJarFace(c){
+  const pct=jarFacePercent, mood=pct>=100?'full':pct>=80?'joy':pct>=60?'happy':pct>=40?'smile':pct>=20?'neutral':pct>0?'worried':'sleepy';
+  const x=100,y=187;
+  c.save(); c.lineCap='round'; c.lineJoin='round';
+  c.shadowColor='rgba(0,0,0,.75)'; c.shadowBlur=4; c.shadowOffsetY=1;
+  const stroke='rgba(255,255,255,.94)';
+  c.strokeStyle=stroke; c.fillStyle=stroke; c.lineWidth=2.6;
+  // Closed, relaxed eyes for an empty jar; lively open eyes as it fills.
+  if(mood==='sleepy'){
+    c.beginPath(); c.moveTo(x-12,y-4); c.quadraticCurveTo(x-8,y+1,x-4,y-4); c.stroke();
+    c.beginPath(); c.moveTo(x+4,y-4); c.quadraticCurveTo(x+8,y+1,x+12,y-4); c.stroke();
+    c.globalAlpha=.72; c.beginPath(); c.moveTo(x-2,y+6); c.lineTo(x+2,y+6); c.stroke();
+  }else if(mood==='joy'||mood==='full'){
+    c.beginPath(); c.moveTo(x-13,y-2); c.quadraticCurveTo(x-8,y-12,x-3,y-2); c.stroke();
+    c.beginPath(); c.moveTo(x+3,y-2); c.quadraticCurveTo(x+8,y-12,x+13,y-2); c.stroke();
+    c.beginPath(); c.moveTo(x-9,y+5); c.quadraticCurveTo(x,y+19,x+9,y+5); c.quadraticCurveTo(x,y+11,x-9,y+5); c.fill();
+  }else{
+    const eyeY=mood==='worried'?y-5:y-4;
+    c.beginPath(); c.ellipse(x-8,eyeY,2.1,mood==='neutral'?2.1:3.1,0,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(x+8,eyeY,2.1,mood==='neutral'?2.1:3.1,0,0,Math.PI*2); c.fill();
+    c.beginPath();
+    if(mood==='worried') { c.moveTo(x-6,y+9); c.quadraticCurveTo(x,y+3,x+6,y+9); }
+    else if(mood==='neutral') { c.moveTo(x-5,y+7); c.lineTo(x+5,y+7); }
+    else { c.moveTo(x-7,y+4); c.quadraticCurveTo(x,y+13,x+7,y+4); }
+    c.stroke();
+  }
+  if(mood==='happy'||mood==='joy'||mood==='full'){
+    c.shadowBlur=0; c.fillStyle='rgba(255,145,167,.48)';
+    c.beginPath(); c.ellipse(x-16,y+5,3.2,1.8,-.12,0,Math.PI*2); c.fill();
+    c.beginPath(); c.ellipse(x+16,y+5,3.2,1.8,.12,0,Math.PI*2); c.fill();
+  }
+  c.restore();
+}
+function drawJarSkinMotif(c){
+  c.save(); c.lineWidth=1.5; c.globalAlpha=.68;
+  if(activeJarSkin==='galaxy'){
+    [[42,125],[158,145],[43,242],[157,252]].forEach(([x,y])=>{c.strokeStyle='rgba(220,202,255,.8)';c.beginPath();c.moveTo(x-3,y);c.lineTo(x+3,y);c.moveTo(x,y-3);c.lineTo(x,y+3);c.stroke();});
+  }else if(activeJarSkin==='slime'){
+    [[43,133,2.2],[157,165,3],[45,252,2.8],[154,239,1.8]].forEach(([x,y,r])=>{c.strokeStyle='rgba(187,255,132,.85)';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();});
+  }else if(activeJarSkin==='gold'){
+    c.strokeStyle='rgba(255,225,133,.62)';c.beginPath();c.moveTo(42,116);c.quadraticCurveTo(48,126,42,136);c.moveTo(158,116);c.quadraticCurveTo(152,126,158,136);c.stroke();
+  }else if(activeJarSkin==='sakura'){
+    [[43,139],[157,154],[45,250],[155,238]].forEach(([x,y])=>{c.fillStyle='rgba(255,170,207,.74)';c.beginPath();c.ellipse(x,y,2,4,.65,0,Math.PI*2);c.fill();});
+  }else if(activeJarSkin==='lava'){
+    c.strokeStyle='rgba(255,137,75,.72)';c.beginPath();c.moveTo(42,127);c.quadraticCurveTo(48,138,43,149);c.moveTo(158,228);c.quadraticCurveTo(151,238,157,249);c.stroke();
+  }
+  c.restore();
+}
 function jarDraw(){
-  const c=jarCtx; c.clearRect(0,0,JW,JH); const surfY=surfBaseY();
+  const c=jarCtx, skin=jarSkinPalette(activeJarSkin); c.clearRect(0,0,JW,JH); const surfY=surfBaseY();
   jarInnerPath(c);
-  const bg=c.createLinearGradient(0,40,0,JH); bg.addColorStop(0,'rgba(255,255,255,.10)'); bg.addColorStop(1,'rgba(255,255,255,.03)'); c.fillStyle=bg; c.fill();
+  const bg=c.createLinearGradient(0,40,0,JH); bg.addColorStop(0,skin.glassTop); bg.addColorStop(1,skin.glassBottom); c.fillStyle=bg; c.fill();
   c.save(); jarInnerPath(c); c.clip();
   if(jarStops && jarLevel>.5){
     c.beginPath(); c.moveTo(JAR.left,surfY+waves[0].y);
@@ -960,18 +1320,20 @@ function jarDraw(){
   c.fillStyle=rg; rr(c,154,106,8,140,4); c.fill();
   c.strokeStyle='rgba(255,255,255,.07)'; c.lineWidth=8; c.beginPath(); c.moveTo(34,294); c.lineTo(166,294); c.stroke();
   c.restore();
+  drawJarSkinMotif(c);
+  drawJarFace(c);
   jarOuterPath(c); c.strokeStyle='rgba(0,0,0,.55)'; c.lineWidth=5; c.stroke();
-  jarOuterPath(c); c.strokeStyle='rgba(255,255,255,.3)'; c.lineWidth=2; c.stroke();
+  jarOuterPath(c); c.strokeStyle=skin.rim; c.lineWidth=2; c.stroke();
   rr(c,55,44,90,10,4); c.fillStyle='rgba(0,0,0,.5)'; c.fill();
   const lgd=c.createLinearGradient(52,0,148,0);
-  lgd.addColorStop(0,'#3d3d3f'); lgd.addColorStop(.25,'#8a8a8e'); lgd.addColorStop(.5,'#4a4a4e'); lgd.addColorStop(.75,'#737377'); lgd.addColorStop(1,'#333337');
+  lgd.addColorStop(0,skin.cap[0]); lgd.addColorStop(.25,skin.cap[1]); lgd.addColorStop(.5,skin.cap[2]); lgd.addColorStop(.75,skin.cap[3]); lgd.addColorStop(1,skin.cap[4]);
   rr(c,52,12,96,36,8); c.fillStyle=lgd; c.fill();
   c.strokeStyle='rgba(0,0,0,.6)'; c.lineWidth=1.5; c.stroke();
   for(let x=57;x<=143;x+=5){
     c.beginPath(); c.moveTo(x,15); c.lineTo(x,45); c.strokeStyle='rgba(255,255,255,.1)'; c.lineWidth=1; c.stroke();
     c.beginPath(); c.moveTo(x+1.4,15); c.lineTo(x+1.4,45); c.strokeStyle='rgba(0,0,0,.25)'; c.stroke();
   }
-  c.beginPath(); c.moveTo(57,15.5); c.lineTo(143,15.5); c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1.5; c.stroke();
+  c.beginPath(); c.moveTo(57,15.5); c.lineTo(143,15.5); c.strokeStyle=skin.rim; c.lineWidth=1.5; c.stroke();
 }
 function jarLoop(ts){
   requestAnimationFrame(jarLoop);
@@ -1001,6 +1363,7 @@ function handleAddFriendSubmit(event){
   if(!/^[a-zA-Z0-9_]{4,32}$/.test(raw)){ alertMsg('Неверный @username: 4-32 символа, латиница, цифры и _'); return; }
   if(friends.some(f=>f.username.toLowerCase()===raw.toLowerCase())){ alertMsg('Этот друг уже добавлен'); return; }
   friends.push({username:raw,name:name||raw,color:nextFriendColor(),addedAt:Date.now()});
+  unlockJarSkin('galaxy');
   saveToStorage(); render(); closeModal('addFriendModal'); document.getElementById('addFriendForm').reset();
   if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
@@ -1146,35 +1509,33 @@ function executeDemoPayment(){
   setTimeout(()=>completeDemoPayment(),900);
 }
 
-function completeDemoPayment(){
+async function completeDemoPayment(){
   const p=pendingPayment;
   pendingPayment=null;
   if(!p) return;
 
   closeModal('demoPaymentModal');
-  const contribution={
-    id:'demo_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
-    name:p.name||currentUser.name,
-    username:p.username||currentUser.username||null,
-    amount:Number(p.amount),
-    comment:p.comment||'',
-    secret:Boolean(p.secret),
-    color:p.color||currentUser.color,
-    photoUrl:p.username&&p.username!==currentUser.username
-      ? null
-      : currentUser.photoUrl,
-    ts:Date.now(),
-    demo:true
-  };
 
   if(p.kind==='send'){
+    const contribution={
+      id:'demo_'+Date.now(), name:p.name||currentUser.name, username:p.username||currentUser.username||null,
+      amount:Number(p.amount), comment:p.comment||'', secret:false,
+      color:p.color||currentUser.color, photoUrl:null, ts:Date.now(), demo:true
+    };
+    unlockJarSkin('slime');
     p.jar.contributors=p.jar.contributors||[];
-    p.jar.contributors.push({...contribution,secret:false});
+    p.jar.contributors.push(contribution);
     closeModal('sendMoneyModal');
     saveToStorage();
     render();
     alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку «'+p.jar.title+'».');
   }else if(p.kind==='friendJarContribute'){
+    const contribution={
+      id:'demo_'+Date.now(), name:p.name||currentUser.name, username:p.username||currentUser.username||null,
+      amount:Number(p.amount), comment:p.comment||'', secret:Boolean(p.secret),
+      color:p.color||currentUser.color, photoUrl:null, ts:Date.now(), demo:true
+    };
+    unlockJarSkin('slime');
     p.wish.contributors=p.wish.contributors||[];
     p.wish.contributors.push(contribution);
     closeModal('contributeModal');
@@ -1182,11 +1543,23 @@ function completeDemoPayment(){
     render();
     alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку «'+p.wish.title+'».');
   }else{
-    p.wish.contributors=p.wish.contributors||[];
-    p.wish.contributors.push({...contribution,secret:Boolean(p.wish.isPrivate||p.secret)});
+    // Вклад в свою банку пишем в базу
+    try{
+      await api('contribute',{
+        jarId:p.wish.id,
+        amount:Number(p.amount),
+        name:p.name||currentUser.name,
+        comment:p.comment||'',
+        secret:Boolean(p.secret),
+        color:p.color||currentUser.color
+      });
+    }catch(e){
+      alertMsg('Вклад не записан: '+e.message);
+      return;
+    }
+    unlockJarSkin('slime');
     closeModal('contributeModal');
-    saveToStorage();
-    render();
+    await loadJars();
     if(activeDetailWishId===p.wish.id){
       renderJarDetail(p.wish.id);
       jarSplash(Math.floor(WN/2),4);
@@ -1199,7 +1572,6 @@ function completeDemoPayment(){
     tg.HapticFeedback.notificationOccurred('success');
   }
 }
-
 // ==================== BLACKLIST ====================
 function normalizeBlacklistValue(v){
   return String(v||'').trim().toLowerCase().replace(/^@+/,'');
@@ -1250,7 +1622,7 @@ function openModal(id){
   const modal=document.getElementById(id);
   if(!modal) return;
   modal.classList.add('open');
-  if(id==='addWishModal') updateWishTotalHint();
+  if(id==='addWishModal'){ renderJarSkinPicker(); updateWishTotalHint(); }
 }
 function closeModal(id){
   const modal=document.getElementById(id);
@@ -1523,7 +1895,7 @@ function handleStartParam(){
 }
 
 // ==================== FORM HANDLERS ====================
-function handleAddNewWish(event){
+async function handleAddNewWish(event){
   event.preventDefault();
 
   const title=document.getElementById('wishTitleInput').value.trim();
@@ -1532,11 +1904,12 @@ function handleAddNewWish(event){
   const feeRaw=document.getElementById('wishFeePercentInput').value;
   const feePercent=feeRaw===''?0:Number(feeRaw);
   const isPrivate=document.getElementById('wishPrivateCheckbox').checked;
+  const skinId=unlockedJarSkins.has(selectedNewJarSkin)?selectedNewJarSkin:'classic';
 
   if(!title){ alertMsg('Введите название банки.'); return; }
   if(!BANK_CATEGORIES.includes(category)){ alertMsg('Выберите категорию: ДЛС, Игра, Пополнение или Другое.'); return; }
-  if(!Number.isFinite(price)||price<100){ alertMsg('Минимальная сумма банки — 100 ₽.'); return; }
-  if(price>MAX_BANK_TOTAL){ alertMsg('Максимальная сумма банки — 100 000 ₽.'); return; }
+  if(!Number.isFinite(price)||price<100){ alertMsg('Минимальная сумма банки - 100 ₽.'); return; }
+  if(price>MAX_BANK_TOTAL){ alertMsg('Максимальная сумма банки - 100 000 ₽.'); return; }
   if(!Number.isFinite(feePercent)||feePercent<0||feePercent>100){ alertMsg('Комиссия должна быть от 0% до 100%.'); return; }
 
   const totalTarget=price+(price*feePercent/100);
@@ -1545,16 +1918,17 @@ function handleAddNewWish(event){
     return;
   }
 
-  wishes.unshift({
-    id:newWishId(),
-    title,
-    category,
-    price,
-    feePercent,
-    isPrivate,
-    contributors:[],
-    createdAt:Date.now()
-  });
+  try{
+    const data=await api('create_jar',{jar:{title,category,price,feePercent,skinId,isPrivate}});
+    wishes.unshift(mapJar({...data.jar,contributions:[]}));
+  }catch(e){
+    alertMsg('Банка не создана: '+e.message);
+    return;
+  }
+
+  createdJarCount++;
+  localStorage.setItem('gameplan_jar_created_count',String(createdJarCount));
+  if(createdJarCount>=3) unlockJarSkin('sakura');
   saveToStorage();
   render();
   closeModal('addWishModal');
@@ -1563,68 +1937,11 @@ function handleAddNewWish(event){
   document.getElementById('wishFeePercentInput').value='3';
   document.getElementById('wishCategoryInput').value='Игра';
   document.getElementById('wishPrivateCheckbox').checked=false;
+  selectedNewJarSkin='classic'; renderJarSkinPicker();
   updateWishTotalHint();
 
   if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
-
-function handleContributeSubmit(event){
-  event.preventDefault();
-
-  const amount=Number(document.getElementById('contributeAmountInput').value);
-  const name=document.getElementById('contributeNameInput').value.trim();
-  const comment=document.getElementById('contributeCommentInput').value.trim();
-  const isFriendJar=activeContributeKind==='friendJar';
-  const friendSelect=document.getElementById('contributeFriendSelect');
-  const selectedUsername=(!isFriendJar&&friendSelect)?friendSelect.value:'';
-  const selectedFriend=selectedUsername?friends.find(f=>f.username===selectedUsername):null;
-
-  // Единственные ограничения суммы: от 50 до 100 000 ₽. Остаток до цели НЕ ограничивает вклад.
-  if(!Number.isFinite(amount)||amount<MIN_CONTRIB){
-    alertMsg('Минимальная сумма вклада — '+MIN_CONTRIB+' ₽.');
-    return;
-  }
-  if(amount>MAX_CONTRIB){
-    alertMsg('Максимальная сумма вклада — '+MAX_CONTRIB.toLocaleString('ru-RU')+' ₽.');
-    return;
-  }
-  if(!name){ alertMsg('Введите имя.'); return; }
-
-  if(isBlacklisted([name, selectedUsername])){
-    alertMsg('Этот пользователь находится в чёрном списке и не может сделать вклад.');
-    return;
-  }
-
-  const targetId=activeContributeWishId!==null ? activeContributeWishId : activeDetailWishId;
-  const wish=isFriendJar
-    ? friendJars.find(j=>j.id===targetId)
-    : wishes.find(w=>w.id===targetId);
-
-  if(!wish){ alertMsg('Банка не найдена.'); return; }
-  if(wish.isPrivate&&isFriendJar){ alertMsg('Приватная банка недоступна.'); return; }
-
-  let finalColor=selectedFriend?.color||currentUser.color;
-  const usedColors=(wish.contributors||[]).map(c=>c.color).filter(Boolean);
-  if(usedColors.includes(finalColor)){
-    const palette=['#00FF88','#00D9FF','#FF6B6B','#4ECDC4','#F9CA24','#F09326','#9B59B6','#E76F51'];
-    finalColor=palette.find(color=>!usedColors.includes(color))||finalColor;
-  }
-
-  const secret=Boolean(wish.isPrivate||document.getElementById('contributeSecretCheckbox').checked);
-
-  openDemoPayment({
-    kind:isFriendJar?'friendJarContribute':'ownWish',
-    wish,
-    title:'Банка «'+wish.title+'»',
-    amount,
-    name:selectedFriend?.name||name,
-    username:selectedFriend?.username||currentUser.username||null,
-    comment,
-    secret,
-    color:finalColor
-  });
-}
-
 // ==================== DELETE & DATA ====================
 async function deleteWish(wishId,event){
   if(event) event.stopPropagation();
@@ -1696,6 +2013,9 @@ function clearAllData(){
   blacklist=[];
   friends=[];
   friendJars=[];
+  unlockedJarSkins=new Set(['classic']);
+  createdJarCount=0; selectedNewJarSkin='classic';
+  localStorage.setItem('gameplan_jar_created_count','0'); persistJarSkins();
   celebratedJars=[];
   celebratedOver=[];
   activeDetailWishId=null;
@@ -1722,7 +2042,7 @@ function exportData(){
     blacklist,
     friends,
     friendJars,
-    preferences:{ userColor:currentUser.color, background:bgAnim }
+    preferences:{ userColor:currentUser.color, background:bgAnim, unlockedJarSkins:[...unlockedJarSkins], createdJarCount }
   };
   const blob=new Blob([JSON.stringify(exportObject,null,2)],{type:'application/json;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -1734,6 +2054,54 @@ function exportData(){
   anchor.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+// ==================== JAR EMOTIONS ====================
+function jarEmotionFor(percent, sum){
+  if(sum === 0) return {emoji:'😴', cls:''};
+  if(percent >= 100) return {emoji:'🤩', cls:'excited'};
+  if(percent >= 80) return {emoji:'😍', cls:'happy'};
+  if(percent >= 60) return {emoji:'😊', cls:'happy'};
+  if(percent >= 40) return {emoji:'🙂', cls:''};
+  if(percent >= 20) return {emoji:'😐', cls:''};
+  return {emoji:'😅', cls:''};
+}
+function updateJarMood(percent, sum){
+  jarFacePercent=Math.max(0,Math.min(200,Number(percent)||0));
+  const el=document.getElementById('jarMoodLabel'); if(!el) return;
+  let text;
+  if(sum<=0) text='Банка сонно ждёт первый вклад';
+  else if(percent>=100) text=percent>100?'Ликует — цель перевыполнена!':'Счастлива — цель достигнута!';
+  else if(percent>=80) text='Восторженно ждёт финиша';
+  else if(percent>=60) text='Радуется каждому вкладу';
+  else if(percent>=40) text='Уже улыбается — так держать';
+  else if(percent>=20) text='Потихоньку оживает';
+  else text='Немного волнуется — поддержи её';
+  el.textContent=text;
+}
+
+// ==================== THEMES ====================
+let currentTheme = localStorage.getItem('gameplan_theme') || 'neon';
+function applyTheme(name){
+  currentTheme = name;
+  document.documentElement.setAttribute('data-theme', name);
+  localStorage.setItem('gameplan_theme', name);
+  markThemeSelected();
+  // перекрасить холсты под новую тему
+  if(tg){
+    try{
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#07070a';
+      tg.setHeaderColor(accent);
+      tg.setBackgroundColor(accent);
+    }catch(e){}
+  }
+  if(activeDetailWishId !== null) renderJarDetail(activeDetailWishId);
+}
+function markThemeSelected(){
+  document.querySelectorAll('.theme-option').forEach(el=>{
+    el.classList.toggle('selected', el.dataset.theme === currentTheme);
+  });
+}
+function setTheme(name){ applyTheme(name); if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }
 
 // ==================== BACKGROUND ANIMATIONS ====================
 const bgCanvas=document.getElementById('bgCanvas');
@@ -1943,9 +2311,11 @@ function checkJarCompletion(){
     const sum=bankSum(wish);
     if(target<=0||!(wish.contributors||[]).length) return;
 
+    if(sum>=target*1.2) unlockJarSkin('lava');
     const isOver=sum>target+0.009;
     const reached=sum>=target-0.009;
     if(!reached) return;
+    unlockJarSkin('gold');
 
     if(isOver && !celebratedOver.includes(wish.id)){
       celebratedOver.push(wish.id);
@@ -2027,6 +2397,9 @@ window.addEventListener('storage',e=>{
 });
 
 // ==================== INITIALISATION ====================
+applyTheme(currentTheme);
+syncSkinUnlocksFromHistory();
+renderJarSkinPicker();
 saveToStorage();
 updateWishTotalHint();
 bgResize();
@@ -2034,7 +2407,7 @@ markBgAnimSelected();
 requestAnimationFrame(bgLoop);
 requestAnimationFrame(fireworksLoop);
 render();
-handleStartParam();
+loadJars().then(() => handleStartParam());
 </script>
 </body>
 </html>
