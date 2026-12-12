@@ -1349,7 +1349,22 @@ jarCanvas.addEventListener('pointerdown', ev=>{
   spawnBubbles(4+Math.floor(Math.random()*4),true);
 });
 
-// ==================== FRIENDS ====================
+// ==================== FRIENDS (SERVER) ====================
+async function loadFriends(){
+  try{
+    const data = await api('list_friends');
+    friends = (data.friends || []).map(f => ({
+      username: f.username,
+      name: f.name || f.username,
+      color: f.color || nextFriendColor(),
+      addedAt: Date.parse(f.created_at) || Date.now()
+    }));
+    saveToStorage();
+    render();
+  }catch(e){ console.warn('loadFriends:', e); }
+}
+
+
 function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
 function handleAddFriendSubmit(event){
   event.preventDefault();
@@ -1357,12 +1372,21 @@ function handleAddFriendSubmit(event){
   const name=document.getElementById('friendNameInput').value.trim();
   if(!/^[a-zA-Z0-9_]{4,32}$/.test(raw)){ alertMsg('Неверный @username: 4-32 символа, латиница, цифры и _'); return; }
   if(friends.some(f=>f.username.toLowerCase()===raw.toLowerCase())){ alertMsg('Этот друг уже добавлен'); return; }
-  friends.push({username:raw,name:name||raw,color:nextFriendColor(),addedAt:Date.now()});
-  unlockJarSkin('galaxy');
-  saveToStorage(); render(); closeModal('addFriendModal'); document.getElementById('addFriendForm').reset();
-  if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  try{
+    const data = await api('add_friend', { username: raw, name: name || raw });
+    friends.push({ username: raw, name: name || raw, color: nextFriendColor(), addedAt: Date.now() });
+    unlockJarSkin('galaxy');
+    saveToStorage(); render(); closeModal('addFriendModal'); document.getElementById('addFriendForm').reset();
+    if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  }catch(e){
+    alertMsg('Не удалось добавить друга: ' + e.message);
+  }
 }
-function removeFriend(username){ friends=friends.filter(f=>f.username.toLowerCase()!==username.toLowerCase()); saveToStorage(); render(); }
+async function removeFriend(username){
+  friends=friends.filter(f=>f.username.toLowerCase()!==username.toLowerCase());
+  saveToStorage(); render();
+  try{ await api('remove_friend', { username }); }catch(e){ console.warn('removeFriend:', e); }
+}
 function renderFriends(){
   const c=document.getElementById('friendsList'); if(!c) return;
   if(friends.length===0){
@@ -1424,10 +1448,15 @@ function renderFriendJars(){
     c.appendChild(card);
   });
 }
-function removeFriendJar(jarId,event){
+async function removeFriendJar(jarId,event){
   if(event) event.stopPropagation();
   if(!confirm('Удалить банку друга из списка?')) return;
-  friendJars=friendJars.filter(j=>j.id!==jarId); saveToStorage(); render();
+  const jar = friendJars.find(j=>j.id===jarId);
+  friendJars=friendJars.filter(j=>j.id!==jarId);
+  saveToStorage(); render();
+  if(jar){
+    try{ await api('remove_friend_jar', { sourceId: jar.sourceId || jar.id, ownerUsername: jar.ownerUsername }); }catch(e){ console.warn('remove_friend_jar:', e); }
+  }
 }
 function matchFriend(c){
   if(!c) return null;
@@ -1477,7 +1506,7 @@ function handleSendMoneySubmit(event){
   const jar=friendJars.find(j=>j.id===jarId); if(!jar) return;
   if(!Number.isFinite(amount)||amount<MIN_CONTRIB){ alertMsg('Минимальная сумма — '+MIN_CONTRIB+' ₽'); return; }
   if(amount>MAX_CONTRIB){ alertMsg('Максимум — '+MAX_CONTRIB.toLocaleString('ru-RU')+' ₽'); return; }
-  openDemoPayment({kind:'send',jar,title:'Банка «'+jar.title+'»',amount,comment});
+  openDemoPayment({kind:'send',jar,title:'Банка «'+jar.title+'»',amount,comment,ownerUsername:jar.ownerUsername,sourceId:jar.sourceId||jar.id});
 }
 function openFriendChat(username){
   if(!username){ alertMsg('У банки не указан @username'); return; }
@@ -1512,10 +1541,24 @@ async function completeDemoPayment(){
   closeModal('demoPaymentModal');
 
   if(p.kind==='send'){
+    try{
+      await api('contribute_external', {
+        jarId: p.sourceId,
+        ownerUsername: p.ownerUsername,
+        amount: Number(p.amount),
+        name: currentUser.name,
+        comment: p.comment || '',
+        secret: false,
+        color: currentUser.color
+      });
+    }catch(e){
+      alertMsg('Перевод не отправлен: ' + e.message);
+      return;
+    }
     const contribution={
-      id:'demo_'+Date.now(), name:p.name||currentUser.name, username:p.username||currentUser.username||null,
+      id:'demo_'+Date.now(), name:currentUser.name, username:currentUser.username||null,
       amount:Number(p.amount), comment:p.comment||'', secret:false,
-      color:p.color||currentUser.color, photoUrl:null, ts:Date.now(), demo:true
+      color:currentUser.color, photoUrl:null, ts:Date.now(), demo:true
     };
     unlockJarSkin('slime');
     p.jar.contributors=p.jar.contributors||[];
@@ -1525,6 +1568,21 @@ async function completeDemoPayment(){
     render();
     alertMsg('✅ Оплата прошла. '+Number(p.amount).toLocaleString('ru-RU')+' ₽ зачислено в банку «'+p.jar.title+'».');
   }else if(p.kind==='friendJarContribute'){
+    // Вклад в банку друга: отправляем на сервер владельца
+    try{
+      await api('contribute_external', {
+        jarId: p.wish.sourceId || p.wish.id,
+        ownerUsername: p.wish.ownerUsername,
+        amount: Number(p.amount),
+        name: p.name || currentUser.name,
+        comment: p.comment || '',
+        secret: Boolean(p.secret),
+        color: p.color || currentUser.color
+      });
+    }catch(e){
+      alertMsg('Вклад не отправлен: ' + e.message);
+      return;
+    }
     const contribution={
       id:'demo_'+Date.now(), name:p.name||currentUser.name, username:p.username||currentUser.username||null,
       amount:Number(p.amount), comment:p.comment||'', secret:Boolean(p.secret),
@@ -1583,7 +1641,7 @@ function renderBlacklist(){
     c.appendChild(row);
   });
 }
-function addToBlacklist(){
+async function addToBlacklist(){
   const input=document.getElementById('blacklistInput');
   const v=input.value.trim();
   if(!normalizeBlacklistValue(v)){ alertMsg('Введите имя или @username.'); return; }
@@ -1592,16 +1650,29 @@ function addToBlacklist(){
   input.value='';
   saveToStorage();
   renderBlacklist();
+  try{ await api('blacklist_add', { value: v }); }catch(e){ console.warn('blacklist_add:', e); }
   if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
-function removeFromBlacklist(i){
+async function removeFromBlacklist(i){
+  const removed = blacklist[i];
   blacklist.splice(i,1);
   saveToStorage();
   renderBlacklist();
+  try{ await api('blacklist_remove', { value: removed }); }catch(e){ console.warn('blacklist_remove:', e); }
 }
 function isBlacklisted(values){
   const list=blacklist.map(normalizeBlacklistValue).filter(Boolean);
   return values.map(normalizeBlacklistValue).filter(Boolean).some(v=>list.includes(v));
+}
+
+
+async function loadBlacklist(){
+  try{
+    const data = await api('list_blacklist');
+    blacklist = data.blacklist || [];
+    saveToStorage();
+    renderBlacklist();
+  }catch(e){ console.warn('loadBlacklist:', e); }
 }
 
 // ==================== NAV & MODALS ====================
@@ -1790,7 +1861,7 @@ function openShareInTelegram(){
 }
 
 // Публичная банка импортируется только по J2_. Приватные банки не импортируются.
-function handleStartParam(){
+async function handleStartParam(){
   let sp=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||null;
   if(!sp){
     try{
@@ -1861,6 +1932,17 @@ function handleStartParam(){
         addedAt:Date.now()
       };
       friendJars.unshift(jar);
+      // Сохраняем импорт на сервере
+      try{
+        await api('import_jar', {
+          sourceId,
+          title: jar.title,
+          category: jar.category,
+          target: calculatedTarget,
+          ownerName: jar.ownerName,
+          ownerUsername
+        });
+      }catch(e){ console.warn('import_jar:', e); }
     }else{
       jar.sourceId=sourceId;
       jar.title=String(data.t);
@@ -2017,6 +2099,8 @@ async function deleteWish(wishId,event){
   saveToStorage();
   render();
 
+  try{ await api('delete_jar', { jarId: wishId }); }catch(e){ console.warn('delete_jar:', e); }
+
   if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
 }
 
@@ -2060,8 +2144,10 @@ function showDeleteConfirmation(wish,currentSum){
   });
 }
 
-function clearAllData(){
+async function clearAllData(){
   if(!confirm('Все банки, вклады, друзья и настройки списка будут удалены. Продолжить?')) return;
+
+  try{ await api('clear_all'); }catch(e){ console.warn('clear_all:', e); }
 
   wishes=[];
   blacklist=[];
@@ -2461,7 +2547,18 @@ markBgAnimSelected();
 requestAnimationFrame(bgLoop);
 requestAnimationFrame(fireworksLoop);
 render();
-loadJars().then(() => handleStartParam());
+
+// Полная загрузка с сервера: банки, друзья, чёрный список
+async function loadAllFromServer(){
+  await Promise.all([loadJars(), loadFriends(), loadBlacklist()]);
+}
+
+loadAllFromServer().then(() => handleStartParam());
+
+// Периодическая синхронизация каждые 30 секунд
+setInterval(() => {
+  loadAllFromServer().catch(e => console.warn('sync:', e));
+}, 30000);
 </script>
 </body>
 </html>
