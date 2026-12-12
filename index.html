@@ -1365,8 +1365,8 @@ async function loadFriends(){
 }
 
 
-function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
-function handleAddFriendSubmit(event){
+async function normalizeUsername(v){ return String(v||'').trim().replace(/^@+/,''); }
+handleAddFriendSubmit(event);{
   event.preventDefault();
   const raw=normalizeUsername(document.getElementById('friendUsernameInput').value);
   const name=document.getElementById('friendNameInput').value.trim();
